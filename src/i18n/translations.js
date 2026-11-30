@@ -626,6 +626,10 @@ const translations = {
       en: 'Grant the Budget module above for this to have any effect.',
       es: 'Otorga el módulo Presupuesto arriba para que esto tenga efecto.',
     },
+    accessNeedsModuleEdit: {
+      en: 'To add or change expenses, this user also needs Edit on the Budget module above. Approving does not require it.',
+      es: 'Para cargar o modificar gastos, este usuario necesita además Editar en el módulo Presupuesto, arriba. Aprobar no lo requiere.',
+    },
     unallocated: { en: 'Unallocated payments', es: 'Pagos sin imputar' },
     unallocatedHint: {
       en: "Payments with no department or account yet. They don't count toward any department.",

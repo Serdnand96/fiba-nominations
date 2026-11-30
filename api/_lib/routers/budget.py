@@ -453,6 +453,51 @@ def list_departments(request: Request, include_inactive: bool = Query(False)):
     return rows
 
 
+# Los formularios de Budget eligen una competencia y, si el gasto se le paga a
+# un empleado, a quién. Esas listas vivían en `/calendar/competitions` y
+# `/employees`, que piden sus propios permisos: un designado con `budget` pero
+# sin `employees` recibía un 403 y la pantalla entera se quedaba sin catálogos,
+# departamentos incluidos. Mismo criterio que `/staffing/candidates`: el módulo
+# sirve lo que sus selectores necesitan, bajo su propio permiso.
+#
+# No son tablas de Budget ni tienen departamento, así que acá no hay nada que
+# recortar con `_scoped()`. Lo que protege es la proyección, que es cerrada:
+# nombres y fechas, lo mismo que ya viaja embebido en cada gasto. Nada de
+# tarifas de la competencia ni de email, teléfono o notas del empleado.
+_CATALOG_COMPETITION_COLUMNS = "id, name, short_name, year, month, start_date, end_date, is_tbd"
+_CATALOG_EMPLOYEE_COLUMNS = "id, name, active"
+
+
+@router.get("/catalog/competitions")
+def list_catalog_competitions():
+    """Competencias para los selectores del módulo, en orden cronológico."""
+    return (
+        supabase.table("competitions")
+        .select(_CATALOG_COMPETITION_COLUMNS)
+        .order("year")
+        .order("month")
+        .order("start_date", nulls_last=True)
+        .execute()
+        .data
+    ) or []
+
+
+@router.get("/catalog/employees")
+def list_catalog_employees():
+    """Empleados para el selector de beneficiario de un gasto.
+
+    Incluye a los inactivos: un gasto viejo puede estar a nombre de alguien que
+    ya no trabaja en FIBA y el formulario tiene que poder mostrarlo.
+    """
+    return (
+        supabase.table("employees")
+        .select(_CATALOG_EMPLOYEE_COLUMNS)
+        .order("name", desc=False)
+        .execute()
+        .data
+    ) or []
+
+
 @router.get("/accounts")
 def list_accounts(request: Request, kind: Optional[str] = Query(None),
                   include_inactive: bool = Query(False)):

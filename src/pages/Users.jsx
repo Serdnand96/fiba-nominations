@@ -418,6 +418,14 @@ export default function Users() {
                     {!permData.find(p => p.module === 'budget')?.can_view && (
                       <p className="text-xs text-amber-500 mb-2">{t('budget.accessNeedsModule')}</p>
                     )}
+                    {/* "Editar" en un departamento no alcanza para cargar: las
+                        escrituras piden además la edición del módulo. Aprobar
+                        no, así que el aviso mira solo can_edit. */}
+                    {permData.find(p => p.module === 'budget')?.can_view
+                      && !permData.find(p => p.module === 'budget')?.can_edit
+                      && deptAccess.some(d => d.can_edit) && (
+                      <p className="text-xs text-amber-500 mb-2">{t('budget.accessNeedsModuleEdit')}</p>
+                    )}
                     <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-fiba-surface">

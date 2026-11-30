@@ -229,6 +229,10 @@ export const deletePersonnelTaxForm = (personnelId) =>
 
 // Budget — gastos por departamento, con o sin evento (ver BUDGET_MODULE.md)
 export const getDepartments = () => api.get('/budget/departments').then(r => r.data)
+// Los selectores de Presupuesto salen del propio módulo y no de
+// /calendar/competitions ni /employees, que piden otros permisos.
+export const getBudgetCompetitions = () => api.get('/budget/catalog/competitions').then(r => r.data)
+export const getBudgetEmployees = () => api.get('/budget/catalog/employees').then(r => r.data)
 // Acceso por departamento (fase 3). Solo superadmin puede leer/escribir el de
 // otro usuario; /access/me/scope lo puede pedir cualquiera con el módulo.
 export const getBudgetAccess = (userId) => api.get(`/budget/access/${userId}`).then(r => r.data)

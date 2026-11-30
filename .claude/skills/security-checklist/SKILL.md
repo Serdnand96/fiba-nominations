@@ -28,6 +28,10 @@ backend. Revisá cada cambio con eso en mente.
 - Los paneles de Games (crew, `staffing.py`, `checklists.py`) van con el
   permiso `games`, no con uno propio. `staffing` lista empleados desde
   `/staffing/candidates` a propósito, para no exigir `employees`.
+- Budget hace lo mismo con sus selectores: `/budget/catalog/competitions` y
+  `/budget/catalog/employees` van con el permiso `budget` y una proyección
+  cerrada (nombres y fechas). La pantalla no llama a `/calendar/competitions`
+  ni a `/employees`: un designado sin esos permisos se quedaba sin catálogos.
 
 **❗ Revisión P0:** cualquier endpoint nuevo/modificado **sin** dependency de
 permiso es un agujero — expone datos a cualquier usuario autenticado (o al mundo

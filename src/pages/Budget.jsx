@@ -18,7 +18,7 @@
  */
 import { useEffect, useState } from 'react'
 import {
-  getDepartments, getAccounts, getCalendarCompetitions, getEmployees, getVendors,
+  getDepartments, getAccounts, getBudgetCompetitions, getBudgetEmployees, getVendors,
 } from '../api/client'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
@@ -69,27 +69,35 @@ function BudgetShell() {
   const [catalogsReady, setCatalogsReady] = useState(false)
 
   useEffect(() => {
-    Promise.all([
-      getDepartments(),
-      getAccounts({ kind: 'expense' }),
-      getAccounts({ kind: 'revenue' }),
-      getCalendarCompetitions(),
-      getVendors(),
-      getEmployees(),
-    ]).then(([deps, accE, accR, comps, vs, emps]) => {
-      setDepartments(deps)
-      setExpenseAccounts(accE)
-      setRevenueAccounts(accR)
-      setCompetitions(comps)
-      setVendors(vs)
-      setEmployees(emps)
-    }).catch(e => {
-      console.error(e)
-      push({
-        type: 'error',
-        title: lang === 'en' ? 'Could not load the budget data.' : 'No se pudieron cargar los datos del presupuesto.',
+    // Cada catálogo se guarda por separado: si uno falla, los demás quedan
+    // cargados. Con un solo Promise.all, un 403 en la lista de empleados dejaba
+    // la pantalla sin departamentos ni cuentas.
+    const loads = [
+      [getDepartments(), setDepartments],
+      [getAccounts({ kind: 'expense' }), setExpenseAccounts],
+      [getAccounts({ kind: 'revenue' }), setRevenueAccounts],
+      [getBudgetCompetitions(), setCompetitions],
+      [getVendors(), setVendors],
+      [getBudgetEmployees(), setEmployees],
+    ]
+    Promise.allSettled(loads.map(([request]) => request)).then(results => {
+      let failed = false
+      results.forEach((result, i) => {
+        if (result.status === 'fulfilled') {
+          loads[i][1](result.value)
+        } else {
+          failed = true
+          console.error(result.reason)
+        }
       })
-    }).finally(() => setCatalogsReady(true))
+      if (failed) {
+        push({
+          type: 'error',
+          title: lang === 'en' ? 'Could not load the budget data.' : 'No se pudieron cargar los datos del presupuesto.',
+        })
+      }
+      setCatalogsReady(true)
+    })
   }, [])
 
   async function reloadVendors() {

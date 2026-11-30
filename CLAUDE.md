@@ -521,6 +521,14 @@ legacy `fibaamericascloud.com`).
       departamento que lo imputó. Cualquier otra lectura de `expenses`,
       `payments` o `budget_*` sin `_scoped()` sigue siendo P0: no ensanches la
       proyección ni copies este patrón "porque ya hay uno".
+    - **Los selectores de Budget salen del propio módulo**:
+      `GET /budget/catalog/competitions` y `/budget/catalog/employees`, con el
+      permiso `budget` y una proyección cerrada (nombres y fechas). La pantalla
+      no llama a `/calendar/competitions` ni a `/employees`: un designado con
+      `budget` y sin `employees` recibía un 403 y se quedaba sin departamentos,
+      aunque su fila de `budget_access` estuviera bien. Mismo criterio que
+      `/staffing/candidates` (punto 10). No son tablas de Budget, así que no
+      llevan `_scoped()`.
 
 17. **Las migraciones de Budget NO van en el deploy automático.** Son la
     **033-037**, la **041**, la **045-050**, la **056** (`expenses.hotel_id`),

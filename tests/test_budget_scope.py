@@ -198,3 +198,40 @@ class TestApproveAndGeneralAdmin:
         with pytest.raises(HTTPException) as exc:
             budget._assert_general_admin(make_request())
         assert exc.value.status_code == 403
+
+
+# ─── Catálogos para los selectores ───────────────────────────────────────────
+#
+# Los formularios de Budget piden competencias y empleados al propio módulo. Un
+# designado con `budget` y sin `employees` (el caso que rompió la pantalla de
+# Officiating) tiene que recibir las dos listas, y recibir solo lo que el
+# selector muestra.
+class TestCatalogs:
+    def test_competitions_closed_projection_and_order(self, fake_db):
+        fake_db.seed("competitions", [
+            {"id": "c2", "name": "LSB", "year": 2027, "month": 3, "start_date": "2027-03-01",
+             "td_window_fee": 900},
+            {"id": "c1", "name": "BCLA", "year": 2026, "month": 12, "start_date": "2026-12-04"},
+        ])
+        rows = budget.list_catalog_competitions()
+        assert [r["id"] for r in rows] == ["c1", "c2"]
+        sent = fake_db.calls[-1].params["select"]
+        assert sent == budget._CATALOG_COMPETITION_COLUMNS
+        assert "fee" not in sent and "*" not in sent
+
+    def test_employees_closed_projection_keeps_inactive(self, fake_db):
+        fake_db.seed("employees", [
+            {"id": "e2", "name": "Zoe", "active": False, "email": "zoe@example.test"},
+            {"id": "e1", "name": "Ana", "active": True, "phone": "555"},
+        ])
+        rows = budget.list_catalog_employees()
+        assert [r["id"] for r in rows] == ["e1", "e2"]
+        assert fake_db.calls[-1].params["select"] == "id, name, active"
+
+    def test_catalogs_only_ask_for_the_budget_permission(self):
+        # El permiso sale del router (`require_view("budget")`). Si alguien les
+        # cuelga `calendar` o `employees`, vuelve el 403 que vaciaba la pantalla.
+        for path in ("/budget/catalog/competitions", "/budget/catalog/employees"):
+            route = next(r for r in budget.router.routes if r.path == path)
+            assert route.methods == {"GET"}
+            assert len(route.dependencies) == len(budget.router.dependencies) == 1

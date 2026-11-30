@@ -11,7 +11,7 @@
 > Las 038-040 son de otros módulos (checklists, hora UTC, ventanas FIBA) y la 055
 > es de Logística. Todas se aplican **a mano** antes del push (CLAUDE.md §17).
 >
-> Código: `api/_lib/routers/budget.py` (**59 endpoints**),
+> Código: `api/_lib/routers/budget.py` (**63 endpoints**),
 > `api/_lib/routers/payments.py` (26), `api/_lib/routers/notifications.py` (4);
 > `src/pages/Budget.jsx` es un shell de 6 pestañas (+ Cuentas para el admin
 > general) que viven en `src/pages/budget/`, y `src/pages/Payments.jsx` uno de 2
@@ -683,7 +683,7 @@ Router `api/_lib/routers/budget.py`, prefijo `/api/budget/*`,
 `dependencies=[Depends(require_view("budget"))]` a nivel `APIRouter` y
 `require_edit("budget")` en cada escritura, **más** el filtro por departamento.
 
-Son **59** (`grep -c "@router\." api/_lib/routers/budget.py`). Las marcas
+Son **63** (`grep -c "@router\." api/_lib/routers/budget.py`). Las marcas
 entre corchetes son lo que se exige **además** de eso:
 
 ```
@@ -693,6 +693,8 @@ GET      /budget/access/me/scope           # {is_superadmin, view, edit, approve
 
 # Catálogos
 GET      /budget/departments?include_inactive=      # solo los que ve, cada uno con can_edit
+GET      /budget/catalog/competitions      # para los selectores: id, nombre y fechas; no pide `calendar`
+GET      /budget/catalog/employees         # para el beneficiario de un gasto: id, nombre, active; no pide `employees`
 GET      /budget/accounts?kind=&include_inactive=   # con used_by, recortado por scope
 POST     /budget/accounts                  [admin general]
 PATCH    /budget/accounts/{code}           [admin general]
@@ -760,7 +762,7 @@ DELETE   /budget/revenues/{id}
 # Vista de costo de evento
 GET      /budget/competitions/{id}/cost    # sin _scoped, a propósito (§9)
 GET      /budget/competitions/{id}/hotels  # [{id, name}] para el selector "Hotel" del gasto; no pide `logistics`
-GET      /logistics/hotels/{hotel_id}/payments   # NO es de este router ni cuenta en los 59: logistics_ops.py, permiso `logistics`;
+GET      /logistics/hotels/{hotel_id}/payments   # NO es de este router ni cuenta en los 63: logistics_ops.py, permiso `logistics`;
                                                  # sin _scoped, a propósito (§9)
 
 # Tarifario
