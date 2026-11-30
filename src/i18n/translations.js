@@ -262,6 +262,7 @@ const translations = {
     freeText: { en: 'Free text', es: 'Texto libre' },
     validEmail: { en: 'Valid email', es: 'Correo electrónico válido' },
     downloadTemplate: { en: 'Download template', es: 'Descargar plantilla' },
+    templateError: { en: 'Could not download the template.', es: 'No se pudo descargar la plantilla.' },
     file: { en: 'File', es: 'Archivo' },
     confirmImport: { en: 'Confirm import', es: 'Confirmar importación' },
     importing: { en: 'Importing...', es: 'Importando...' },

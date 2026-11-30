@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { getPersonnel, createPersonnel, updatePersonnel, deletePersonnel, importPersonnel } from '../api/client'
+import { getPersonnel, createPersonnel, updatePersonnel, deletePersonnel, importPersonnel, downloadPersonnelTemplate } from '../api/client'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../components/ui/Toast'
@@ -354,6 +354,7 @@ function ImportView({ onClose }) {
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [importError, setImportError] = useState('')
+  const [templateError, setTemplateError] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const inputRef = useRef(null)
 
@@ -390,15 +391,15 @@ function ImportView({ onClose }) {
     }
   }
 
-  function downloadTemplate() {
-    const csv = `${t('personnel.name')},${t('personnel.email')},${t('personnel.country')},${t('personnel.phone')},${t('personnel.passport')},${t('personnel.role')}\n`
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'plantilla_personal.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+  // La plantilla sale del backend en .xlsx: con los encabezados que lee el
+  // import y el cargo como lista. (El CSV armado aquí fallaba en español.)
+  async function downloadTemplate() {
+    setTemplateError(false)
+    try {
+      await downloadPersonnelTemplate(lang)
+    } catch {
+      setTemplateError(true)
+    }
   }
 
   const tabs = [
@@ -444,7 +445,7 @@ function ImportView({ onClose }) {
               <p className="text-fiba-muted text-sm">{t('personnel.dropzone')}</p>
               <p className="text-fiba-muted/70 text-xs mt-1">{t('personnel.dropzoneHint')}</p>
             </button>
-            <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" aria-hidden="true" tabIndex={-1}
+            <input ref={inputRef} type="file" accept=".csv,.xlsx" className="hidden" aria-hidden="true" tabIndex={-1}
               onChange={e => e.target.files[0] && handleFile(e.target.files[0])} />
 
             <div className="mt-6">
@@ -464,7 +465,7 @@ function ImportView({ onClose }) {
                     [t('personnel.country'), t('personnel.no'), t('personnel.freeText')],
                     [t('personnel.phone'), t('personnel.no'), t('personnel.freeText')],
                     [t('personnel.passport'), t('personnel.no'), t('personnel.freeText')],
-                    [t('personnel.role'), t('personnel.yes'), 'VGO / TD / REF / REF_INSTRUCTOR'],
+                    [t('personnel.role'), t('personnel.yes'), 'VGO / TD / REF / REF_INSTRUCTOR / VIDEO_OPERATOR'],
                   ].map(([col, req, vals]) => (
                     <tr key={col} className="border-t border-fiba-border">
                       <td className="px-3 py-1.5">{col}</td>
@@ -479,6 +480,9 @@ function ImportView({ onClose }) {
             <button onClick={downloadTemplate} className="mt-4 text-fiba-accent hover:underline text-sm">
               {t('personnel.downloadTemplate')}
             </button>
+            {templateError && (
+              <p role="alert" className="mt-2 text-xs text-red-400">{t('personnel.templateError')}</p>
+            )}
           </div>
         )}
 

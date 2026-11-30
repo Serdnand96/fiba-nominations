@@ -38,6 +38,10 @@ from api._lib.services.xlsx_utils import workbook_bytes
 
 _PLACEHOLDERS = {"", "n/a", "na", "tbc", "tbd", "none", "nan", "-", "?"}
 
+# Hoja de instrucciones de las plantillas (`import_templates.py`). No trae
+# datos: ningún importador la lee ni avisa que la salteó.
+GUIDE_SHEETS = {"instrucciones", "instructions"}
+
 
 def norm(value) -> str:
     """Texto comparable: sin acentos, sin dobles espacios, en minúsculas."""
@@ -329,6 +333,15 @@ def categorize(role: Optional[str]) -> str:
 
 # ── Lectura del Flight Manifest ──────────────────────────────────────────────
 
+def is_guide_sheet(ws) -> bool:
+    return norm(ws.title) in GUIDE_SHEETS
+
+
+def _data_sheets(wb) -> list:
+    """Hojas del libro sin la de instrucciones (todas, si no queda ninguna)."""
+    return [ws for ws in wb.worksheets if not is_guide_sheet(ws)] or list(wb.worksheets)
+
+
 def _find_header_row(ws, needles: tuple[str, ...], limit: int = 12) -> Optional[int]:
     """Fila de headers: la primera que contiene todas las palabras buscadas.
 
@@ -392,7 +405,7 @@ def read_manifest(content: bytes, competition_id: str) -> dict:
 
     staff_sheet = next(
         (wb[n] for n in wb.sheetnames if norm(n) in ("staff", "fiba staff")),
-        wb.worksheets[0],
+        _data_sheets(wb)[0],
     )
     header_row = _find_header_row(staff_sheet, ("name", "role"))
     if header_row is None:
@@ -626,7 +639,7 @@ def read_rooming(content: bytes, competition_id: str) -> dict:
     # Check-out) y procesa todas las hojas que lo tengan, una por club.
     team_sheets, other_sheets = [], []
     for sheet in wb.worksheets:
-        if sheet.sheet_state != "visible":
+        if sheet.sheet_state != "visible" or is_guide_sheet(sheet):
             continue
         found = _find_team_header(sheet)
         if found:
@@ -638,7 +651,7 @@ def read_rooming(content: bytes, competition_id: str) -> dict:
 
     ws = next(
         (wb[n] for n in wb.sheetnames if "staff" in norm(n) or "rooming" in norm(n)),
-        wb.worksheets[0],
+        _data_sheets(wb)[0],
     )
     header_row = _find_header_row(ws, ("name", "room"))
     if header_row is None:

@@ -9,7 +9,7 @@ import {
   getLogisticsSchedules, previewLogisticsSchedule, commitLogisticsSchedule,
   createLogisticsSchedule, updateLogisticsSchedule, deleteLogisticsSchedule,
   createLogisticsScheduleRow, updateLogisticsScheduleRow, deleteLogisticsScheduleRow,
-  downloadLogisticsScheduleFile,
+  downloadLogisticsScheduleFile, downloadLogisticsScheduleTemplate,
 } from '../../api/client'
 import { AUDIENCE_KEYS, audienceLabel } from './audiences'
 import { ScheduleDay, SECTION_COLUMNS, groupByDay, cellValue, longDate, hhmm } from './ScheduleDay'
@@ -273,10 +273,14 @@ function ScheduleDoc({ competitionId, competitionName, section, audience, schedu
               {schedule
                 ? t(`Si subes otro Excel, se reemplaza el cronograma "${labelText}" y se pierden los cambios hechos a mano.`,
                     `Uploading another Excel file replaces the "${labelText}" schedule and discards manual edits.`)
-                : t('Sube el Excel. Antes de guardar verás un resumen.',
-                    'Upload the Excel file. You will see a summary before saving.')}
+                : t('Sube el Excel con el formato de la plantilla. Antes de guardar verás un resumen.',
+                    'Upload the Excel file in the template format. You will see a summary before saving.')}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => downloadLogisticsScheduleTemplate(competitionId, section, audience, lang).catch(err => fail(err, t('No se pudo descargar la plantilla.', 'Could not download the template.')))}
+                className="btn-fiba-ghost text-xs px-3 py-1.5">
+                <Icon.Download className="w-3.5 h-3.5 inline mr-1" />{t('Descargar plantilla', 'Download template')}
+              </button>
               <input ref={inputRef} type="file" accept=".xlsx,.xlsm" onChange={handleFile} disabled={busy}
                 aria-label={t('Archivo Excel del cronograma', 'Schedule Excel file')}
                 className="text-xs text-fiba-muted file:mr-2 file:rounded-md file:border-0 file:bg-fiba-surface file:px-3 file:py-1.5 file:text-xs file:text-ink-700 dark:file:text-ink-200" />
