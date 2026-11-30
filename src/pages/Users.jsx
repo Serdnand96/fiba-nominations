@@ -153,6 +153,19 @@ export default function Users() {
   }
 
   function toggleDept(code, field) {
+    // Dar un departamento da también el módulo: sin "Ver" en Presupuesto la
+    // fila no tiene efecto, y sin "Editar" el usuario no puede cargar gastos
+    // aunque el departamento lo permita. Eran dos casillas con el mismo nombre
+    // y marcar solo la de abajo dejaba el acceso a medias. Va en un solo
+    // sentido: quitar un departamento no le quita el módulo.
+    const turningOn = !deptAccess.find(d => d.department_code === code)?.[field]
+    if (turningOn) {
+      setPermData(prev => prev.map(p => (
+        p.module === 'budget'
+          ? { ...p, can_view: true, can_edit: field === 'can_edit' ? true : p.can_edit }
+          : p
+      )))
+    }
     setDeptAccess(prev => prev.map(d => {
       if (d.department_code !== code) return d
       // Editar o aprobar encienden "ver"; apagar "ver" apaga los otros dos.

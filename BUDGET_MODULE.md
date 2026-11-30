@@ -636,6 +636,12 @@ en `can_view` y un typo se convertía en permiso de lectura en silencio.
 - `GET /budget/access/me/scope` devuelve `{is_superadmin, view, edit, approve}`;
   el front lo consume vía `BudgetScopeContext` (`src/pages/budget/scope.jsx`).
   En Usuarios, la grilla de departamentos tiene una tercera columna "Aprueba".
+- En esa grilla, marcar un departamento marca también el módulo: "Ver" o
+  "Aprueba" encienden `budget:view` y "Edita" enciende además `budget:edit`.
+  Cargar un gasto pide las dos cosas (`require_edit("budget")` más `can_edit`
+  del departamento) y con la casilla del departamento sola el usuario veía el
+  área y no podía cargar. Va en un solo sentido: quitar el departamento no
+  quita el módulo, y si alguien desmarca "Editar" del módulo queda un aviso.
 - Lecturas con otra acción (`_scoped(…, action='approve')`) intersectan con
   `view`: la bandeja de pendientes muestra drafts de los departamentos donde el
   caller aprueba **y** ve.
