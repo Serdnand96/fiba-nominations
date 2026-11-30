@@ -10,6 +10,10 @@ COLUMN_MAP = {
     "nombre": "name",
     "name": "name",
     "email": "email",
+    "e-mail": "email",
+    "correo": "email",
+    "correo electrónico": "email",
+    "correo electronico": "email",
     "país": "country",
     "pais": "country",
     "country": "country",
@@ -20,7 +24,12 @@ COLUMN_MAP = {
     "passport": "passport",
     "rol": "role",
     "role": "role",
+    "cargo": "role",
 }
+
+# Hoja de instrucciones de la plantilla (`import_templates.py`): no trae datos.
+_GUIDE_SHEETS = {"instrucciones", "instructions"}
+_ROW_KEY = "__row__"
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 
@@ -28,7 +37,10 @@ EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 def _read_csv(file_bytes: bytes) -> list[dict]:
     """Parse CSV bytes into a list of row dicts with normalized column names."""
     text = file_bytes.decode("utf-8-sig")
-    reader = csv.DictReader(io.StringIO(text))
+    # Excel en español guarda los CSV separados por punto y coma.
+    first_line = text.split("\n", 1)[0]
+    delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     headers = {_norm(h): COLUMN_MAP.get(_norm(h), _norm(h)) for h in (reader.fieldnames or [])}
     rows = []
     for row in reader:
@@ -44,14 +56,24 @@ def _read_xlsx(file_bytes: bytes) -> list[dict]:
     """Parse XLSX bytes into a list of row dicts with normalized column names."""
     wb = load_workbook(filename=io.BytesIO(file_bytes), read_only=True)
     ws = wb.active
+    # Quien completa la plantilla y guarda parado en la hoja de instrucciones
+    # deja esa hoja como activa: los datos están en otra.
+    if ws is None or ws.title.strip().lower() in _GUIDE_SHEETS:
+        ws = next((sheet for sheet in wb.worksheets
+                   if sheet.title.strip().lower() not in _GUIDE_SHEETS), wb.worksheets[0])
     rows_iter = ws.iter_rows(values_only=True)
     raw_headers = next(rows_iter, None)
     if not raw_headers:
         return []
     headers = [COLUMN_MAP.get(_norm(str(h or "")), _norm(str(h or ""))) for h in raw_headers]
     rows = []
-    for row_vals in rows_iter:
-        row = {}
+    for row_number, row_vals in enumerate(rows_iter, start=2):
+        # Una fila sin nada (celdas con formato pero vacías, como las de la
+        # plantilla) no es una persona con el nombre faltante. Las demás
+        # guardan su fila de la planilla, que es la que se reporta en un error.
+        if all(val is None or str(val).strip() == "" for val in row_vals):
+            continue
+        row = {_ROW_KEY: row_number}
         for i, val in enumerate(row_vals):
             if i < len(headers):
                 # Excel entrega números como float aunque la celda sea un
@@ -109,7 +131,7 @@ def process_bulk_import(file_bytes: bytes, filename: str) -> dict:
     skipped = 0
 
     for idx, row in enumerate(rows):
-        row_num = idx + 2  # 1-indexed + header row
+        row_num = row.get(_ROW_KEY) or idx + 2  # 1-indexed + header row
         name = (row.get("name") or "").strip()
         email = (row.get("email") or "").strip()
         role = (row.get("role") or "").strip().upper()

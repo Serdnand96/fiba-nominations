@@ -94,6 +94,18 @@ legacy `fibaamericascloud.com`).
      (fisioterapia)": ocupan la habitación pero no son nadie, así que se
      saltean y se reportan (`skipped` + warning) en vez de inventar una persona.
 
+   **Cada import tiene su plantilla descargable** (`services/import_templates.py`,
+   botón "Descargar plantilla" junto al archivo): el `.xlsx` vacío en el formato
+   que lee su parser. La grilla de noches y los cronogramas traen además las
+   fechas de la competencia (una columna por noche, un bloque `FECHA` por día). La forma sigue a la audiencia: Delegación
+   recibe la rooming de equipo y el cronograma `team`; Staff y VIP, la grilla de
+   noches y el `referee`. Las hojas de datos van **sin ejemplos** (se
+   importarían): los ejemplos están en la hoja `Instrucciones`, que los
+   importadores saltean por nombre (`GUIDE_SHEETS`). Un test completa cada
+   plantilla y la pasa por su parser (`tests/test_import_templates.py`): si
+   cambiás los rótulos que acepta un parser, la plantilla va en el mismo PR. El
+   import de Personal tiene la suya en el mismo archivo.
+
    **Las secciones se dividen por audiencia** (noviembre 2026):
    `staff` (oficiales y staff FIBA), `delegation` (equipos) y `vip` (VIPs e
    invitados). Para las personas no es un dato nuevo: sale de
@@ -816,6 +828,7 @@ fiba-nominations/
 │           ├── fiba_sync.py           ← sync con FIBA GDAP: partidos, resultados, fechas (punto 13)
 │           ├── finance_history.py     ← record_transition(s) / history_for (punto 23)
 │           ├── google_calendar.py     ← OAuth + sync de partidos al Google Calendar de cada usuario (punto 26)
+│           ├── import_templates.py    ← plantillas .xlsx de los imports de Logística y Personal (punto 7)
 │           ├── logistics_briefing.py  ← PDF operativo para delegaciones: python-docx → LibreOffice (punto 7)
 │           ├── logistics_schedule_import.py ← lee los cronogramas de transporte y comidas (punto 7)
 │           ├── notify.py              ← notify(), budget_approvers_for, module_editors (punto 24)

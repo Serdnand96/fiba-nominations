@@ -16,6 +16,46 @@ separados, tienen formatos distintos y alimentan tablas distintas.
 | Presupuesto | `api/_lib/services/budget_import.py` | `POST /api/budget/import/lines/{preview,commit}` | `budget_lines` (+ `accounts` provisorias) |
 | Gastos (ledger de Finanzas) | `api/_lib/services/expense_import.py` | `POST /api/budget/import/expenses/{preview,commit,undo}` | `expenses` (entran `paid`) |
 
+### Plantillas descargables (`services/import_templates.py`)
+
+Los imports de Logística y el de personnel tienen un botón "Descargar
+plantilla" que baja el `.xlsx` vacío **en el formato que lee su parser**:
+
+| Plantilla | Endpoint (GET, permiso de lectura del módulo) | Forma |
+|-----------|-----------------------------------------------|-------|
+| Manifiesto | `/api/logistics/import/manifest/template.xlsx?competition_id&audience&lang` | hoja de personas (+ `Teams` en `delegation`) |
+| Rooming | `/api/logistics/import/rooming/template.xlsx?competition_id&audience&lang` | grilla de noches; en `delegation`, la de equipo |
+| Cronograma | `/api/logistics/schedules/import/template.xlsx?competition_id&section&audience&lang` | `team` en `delegation`, `referee` en `staff` / `vip` |
+| Personnel | `/api/personnel/import/template.xlsx?lang` | una fila por persona, cargo como lista |
+
+Reglas (si tocás un parser, tocás esto en el mismo PR):
+
+- **Los encabezados de la plantilla son los del parser.** En Logística no se
+  traducen (`FECHA` no tiene alias en inglés); `lang` solo cambia la hoja de
+  instrucciones y las ayudas. `tests/test_import_templates.py` completa cada
+  plantilla y la pasa por su parser: cambiar un rótulo aceptado sin tocar la
+  plantilla rompe ese test.
+- **Sin filas de ejemplo en las hojas de datos** (se importarían). Los ejemplos
+  van en la hoja `Instrucciones` / `Instructions`, que los importadores de
+  Logística saltean por nombre (`GUIDE_SHEETS` + `is_guide_sheet()` en
+  `logistics_import.py`): no se lee ni genera el warning de "hoja sin formato".
+- **De la competencia salen solo las fechas**: una columna de noche por día en
+  la rooming, un bloque `FECHA` por día en los cronogramas (tope de 31 noches y
+  14 días). Sin fechas quedan celdas resaltadas en blanco: no se inventan.
+- Las ayudas dentro de la hoja no pueden chocar con la detección de encabezados:
+  la fila 1 de la rooming no dice "name" (el header se reconoce por contener
+  `name` y `room`), y en el cronograma `referee` el título del día va **antes**
+  de `Local` / `Visitante` porque el parser toma como título el primer texto de
+  la fila `FECHA` que no es un rótulo.
+- En la del manifiesto la hora del vuelo de salida se rotula `Departure Flight
+  Time` (el parser busca `departure flight` como subcadena) y no `Departure
+  Flight` como el export: con el nombre viejo la gente cargaba el número.
+- Formatos de celda en **minúscula** (`dd/mm/yyyy`, `hh:mm`): Quick Look y
+  Numbers leen `DD` como día del año.
+- Training, Games, Presupuesto y el ledger de gastos no tienen plantilla aquí:
+  Presupuesto usa su export (round-trip) y los otros llegan en el formato de
+  quien los emite.
+
 ---
 
 ## 1) Training Schedule — planillas FIBA (el principal)
@@ -109,11 +149,15 @@ Import genérico de oficiales. Detecta CSV vs XLSX por extensión.
 | Header (ES/EN) | Campo |
 |----------------|-------|
 | `nombre` / `name` | `name` |
-| `email` | `email` |
+| `email` / `e-mail` / `correo` / `correo electrónico` | `email` |
 | `país` / `pais` / `country` | `country` |
 | `teléfono` / `telefono` / `phone` | `phone` |
 | `pasaporte` / `passport` | `passport` |
-| `rol` / `role` | `role` |
+| `rol` / `role` / `cargo` | `role` |
+
+`correo electrónico` y `cargo` son los rótulos de la UI en español: la
+plantilla vieja (un CSV armado en el navegador) los usaba y el import los
+rechazaba. La plantilla actual es el `.xlsx` de `import_templates.py`.
 
 ### Validación y matching
 
@@ -129,6 +173,10 @@ Import genérico de oficiales. Detecta CSV vs XLSX por extensión.
   quedan `NULL`).
 - Filas con `name`/`email` vacío o `"nan"` → van a `errors` con el nº de fila
   (1-indexed + header).
+- Una fila de `.xlsx` **totalmente vacía** se saltea (las celdas con formato de
+  la plantilla no son personas sin nombre).
+- CSV: separador `,` o `;` según cuál abunde en la primera línea (Excel en
+  español guarda con punto y coma).
 
 Respuesta: `{ total, imported, skipped, errors: [{row, email, reason}] }`.
 
@@ -285,6 +333,12 @@ Reglas, todas con test en `tests/test_logistics_schedule_import.py`:
   pista de que el archivo parece el de la otra sección.
 - Un bloque con fecha que queda **sin filas** (o sin columna de hora que
   heredar) siempre deja un warning: nunca se pierde un día en silencio.
+- **Título del día**: el primer texto visible de la fila `FECHA` que no rotula
+  una columna (`_is_column_label`). Un día titulado `FINAL` no es la columna
+  `Final`: en `team` esa columna la rotula la fila de abajo, y en `referee` no
+  existe. Los rótulos propios de la sección nunca son título. `Local` /
+  `Visitante` / `Home` / `Away` (los pone la plantilla) están en `_LABELS` solo
+  para no ser leídos como título: los equipos se siguen leyendo por posición.
 - Un texto suelto sin hora y con menos de dos equipos (pie de página, firma)
   no es un partido: warning y no se importa. Una celda `vs` entre los equipos
   no es un equipo.

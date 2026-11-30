@@ -367,6 +367,22 @@ def download_schedule_file(schedule_id: str):
 
 # ── Import (dos pasos, como el resto de logística) ──────────────────────────
 
+@router.get("/import/template.xlsx")
+def schedule_import_template(competition_id: str = Query(...), section: str = Query(...),
+                             audience: str = Query(...), lang: str = Query("es")):
+    """La planilla vacía en el formato que lee el import, con un bloque por día.
+
+    Delegación recibe la de equipos (entrenamientos y partidos); Staff y VIP, la
+    de solo partidos. No trae nada del cronograma cargado.
+    """
+    from api._lib.services.import_templates import schedule_template
+    from api._lib.services.xlsx_utils import xlsx_response
+    _check_scope(section, audience)
+    competition = _competition_or_404(competition_id)
+    content = schedule_template(competition, section, audience, lang)
+    return xlsx_response(content, f"plantilla-cronograma-{section}-{audience}.xlsx")
+
+
 @router.post("/import/preview", dependencies=[Depends(require_edit("logistics"))])
 async def preview_schedule_import(competition_id: str = Query(...), section: str = Query(...),
                                   audience: str = Query(...), label: str = "",

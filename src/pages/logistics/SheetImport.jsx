@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { Icon } from '../../lib/icons'
 import {
   previewLogisticsManifest, commitLogisticsManifest,
   previewLogisticsRooming, commitLogisticsRooming,
+  downloadLogisticsTemplate,
 } from '../../api/client'
 
 // Importador de las planillas de FIBA en dos pasos.
@@ -71,6 +73,17 @@ export default function SheetImport({ kind, competitionId, audience, onDone }) {
     } finally { setBusy(false) }
   }
 
+  // La plantilla es el mismo formato que lee el import, vacío y con las fechas
+  // de la competencia. No toca el estado del import en curso.
+  async function handleTemplate() {
+    setError(null)
+    try {
+      await downloadLogisticsTemplate(kind, competitionId, audience, lang)
+    } catch (err) {
+      setError(err.detail || t('No se pudo descargar la plantilla.', 'Could not download the template.'))
+    }
+  }
+
   const title = kind === 'manifest'
     ? t('Importar manifiesto de vuelos', 'Import flight manifest')
     : t('Importar rooming list', 'Import rooming list')
@@ -81,11 +94,14 @@ export default function SheetImport({ kind, competitionId, audience, onDone }) {
         <div>
           <div className="text-sm font-medium text-ink-900 dark:text-white">{title}</div>
           <div className="text-xs text-fiba-muted mt-0.5">
-            {t('Archivo .xlsx. Antes de guardar verás un resumen.',
-               '.xlsx file. You will see a summary before saving.')}
+            {t('Archivo .xlsx con el formato de la plantilla. Antes de guardar verás un resumen.',
+               '.xlsx file in the template format. You will see a summary before saving.')}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={handleTemplate} className="btn-fiba-ghost text-xs px-3 py-1.5">
+            <Icon.Download className="w-3.5 h-3.5 inline mr-1" />{t('Descargar plantilla', 'Download template')}
+          </button>
           <input ref={inputRef} type="file" accept=".xlsx,.xlsm" onChange={handleFile} disabled={busy}
             className="text-xs text-fiba-muted file:mr-2 file:rounded-md file:border-0 file:bg-fiba-surface file:px-3 file:py-1.5 file:text-xs file:text-ink-700 dark:file:text-ink-200" />
           {(preview || result || error) && (

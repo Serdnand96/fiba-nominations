@@ -47,7 +47,7 @@ from typing import Optional
 from openpyxl import load_workbook
 from openpyxl.utils import column_index_from_string
 
-from api._lib.services.logistics_import import norm, parse_date, parse_time
+from api._lib.services.logistics_import import is_guide_sheet, norm, parse_date, parse_time
 
 SECTIONS = ("transport", "meals")
 
@@ -87,7 +87,17 @@ _LABELS = {
     "team": "team",
     "partido": "game_time",
     "game": "game_time",
+    # Rótulos de los dos equipos de un partido (los trae la plantilla). No
+    # ubican nada, porque los equipos se leen por posición, pero tampoco son el
+    # título del día.
+    "local": "home",
+    "home": "home",
+    "visitante": "away",
+    "away": "away",
 }
+
+# Rótulos que también son un título de día razonable ("FINAL", "EQUIPO").
+_TITLE_LIKE_FIELDS = ("start_time", "end_time", "team")
 
 # Qué columnas hacen a cada sección. Sin al menos una, el archivo no es de esa
 # sección (o las tiene ocultas) y se rechaza.
@@ -189,6 +199,22 @@ def _text(value) -> Optional[str]:
     return text or None
 
 
+def _is_column_label(key: str, col: int, sub: dict, layout: str) -> bool:
+    """¿El texto de esta celda de la fila `FECHA` rotula una columna?
+
+    Si no, puede ser el título del día. Un día titulado "FINAL" no es la columna
+    `Final`: en la planilla de equipos esa columna la rotula la fila de abajo, y
+    en la de staff (solo partidos) no existe. Los rótulos propios de la sección
+    (`PICK UP HOTEL`, `ALMUERZO`...) nunca son un título.
+    """
+    field = _LABELS.get(key)
+    if field is None:
+        return False
+    if layout == LAYOUT_REFEREE:
+        return field != "end_time"
+    return not (field in _TITLE_LIKE_FIELDS and field in sub and sub[field] != col)
+
+
 def _detect_layout(blocks: list[dict], section: str) -> Optional[str]:
     """Layout de la hoja según los rótulos de sus bloques `FECHA`.
 
@@ -223,9 +249,13 @@ def _missing_columns_error(section: str, fields_seen: set[str]) -> ScheduleForma
 
 
 def _pick_sheet(wb):
-    """Primera hoja visible que tenga una celda `FECHA`."""
+    """Primera hoja visible que tenga una celda `FECHA`.
+
+    La hoja de instrucciones de la plantilla nombra a `FECHA` como columna y no
+    es un cronograma: no cuenta.
+    """
     for ws in wb.worksheets:
-        if ws.sheet_state != "visible":
+        if ws.sheet_state != "visible" or is_guide_sheet(ws):
             continue
         for row in ws.iter_rows(min_row=1, max_row=min(ws.max_row, 60)):
             if any(norm(c.value) == "fecha" for c in row):
@@ -320,6 +350,10 @@ def read_schedule(content: bytes, section: str, default_year: Optional[int] = No
     for block in blocks:
         r0, end = block["r0"], block["end"]
 
+        # En la planilla de árbitros la fila de abajo ya es un partido: no se
+        # la lee como rótulos (un equipo llamado "Final" no es una columna).
+        sub = block["sub"] if layout == LAYOUT_TEAM else {}
+
         date_col = notes_col = None
         label = None
         for col, cell in visible(r0):
@@ -328,14 +362,11 @@ def read_schedule(content: bytes, section: str, default_year: Optional[int] = No
                 date_col = col
             elif key.startswith("comentarios") or key.startswith("notas") or key.startswith("comments"):
                 notes_col = col
-            elif key and key not in _LABELS and label is None:
+            elif key and label is None and not _is_column_label(key, col, sub, layout):
                 label = _text(cell.value)
 
         columns = block["top"]
         first_data = r0 + 1
-        # En la planilla de árbitros la fila de abajo ya es un partido: no se
-        # la lee como rótulos (un equipo llamado "Final" no es una columna).
-        sub = block["sub"] if layout == LAYOUT_TEAM else {}
         if sub:
             # Los rótulos de la fila de abajo son los de las columnas reales
             # (los de la fila FECHA quedan sobre las columnas ocultas).

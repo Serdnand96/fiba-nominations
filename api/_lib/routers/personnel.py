@@ -258,12 +258,22 @@ async def upload_personnel_photo(person_id: str, photo: UploadFile = File(...)):
     return result.data[0]
 
 
+@router.get("/import/template.xlsx")
+def import_template(lang: str = "es"):
+    """La planilla vacía que lee el import, con el cargo como lista."""
+    from api._lib.services.import_templates import personnel_template
+    from api._lib.services.xlsx_utils import xlsx_response
+    return xlsx_response(personnel_template(lang), "plantilla-personal.xlsx")
+
+
 @router.post("/import", dependencies=[Depends(require_edit("personnel"))])
 async def import_personnel(file: UploadFile = File(...)):
     # Validate file type
     fname = (file.filename or "").lower()
-    if not fname.endswith((".csv", ".xlsx", ".xls")):
-        raise HTTPException(status_code=400, detail="Only CSV and Excel files are accepted")
+    # .xls (el Excel viejo) no se puede leer con openpyxl: antes pasaba este
+    # control y terminaba en un 500.
+    if not fname.endswith((".csv", ".xlsx")):
+        raise HTTPException(status_code=400, detail="Only CSV and Excel (.xlsx) files are accepted")
     # Validate file size
     contents = await file.read()
     if len(contents) > _MAX_UPLOAD_BYTES:

@@ -862,6 +862,35 @@ async def commit_rooming_import(competition_id: str = Query(...), audience: Opti
     return commit_rooming(await _read_upload(file), competition_id, audience)
 
 
+# Plantillas: el formato que cada importador acepta, listo para completar. Van
+# con el permiso de lectura del router: no traen datos del padrón, solo el
+# nombre y las fechas de la competencia.
+
+_TEMPLATE_FILES = {"manifest": "plantilla-manifiesto", "rooming": "plantilla-rooming"}
+
+
+@router.get("/import/{kind}/template.xlsx")
+def import_template(kind: str, competition_id: str = Query(...), audience: Optional[str] = Query(None),
+                    lang: str = Query("es")):
+    from api._lib.services import import_templates as templates
+    from api._lib.services.xlsx_utils import xlsx_response
+    if kind not in _TEMPLATE_FILES:
+        raise HTTPException(404, "Template not found")
+    audience = check_audience(audience)
+    competition = (
+        supabase.table("competitions")
+        .select("id,name,start_date,end_date")
+        .eq("id", competition_id)
+        .execute()
+        .data
+    )
+    if not competition:
+        raise HTTPException(404, "Competition not found")
+    build = templates.manifest_template if kind == "manifest" else templates.rooming_template
+    content = build(competition[0], audience, lang)
+    return xlsx_response(content, f"{_TEMPLATE_FILES[kind]}{f'-{audience}' if audience else ''}.xlsx")
+
+
 @router.get("/export/manifest.xlsx")
 def export_manifest(competition_id: str = Query(...), audience: Optional[str] = Query(None)):
     from api._lib.services.logistics_import import export_manifest_xlsx

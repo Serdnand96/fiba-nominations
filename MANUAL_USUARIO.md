@@ -195,8 +195,9 @@ agrégalas todas en **Otras nacionalidades**: queda restringido por todas.
 **Importar en lote:**
 
 1. **Importar CSV/Excel**.
-2. **Descargar plantilla** para ver el formato de columnas exacto.
-3. Arrastra tu archivo `.xlsx`, `.xls` o `.csv`.
+2. **Descargar plantilla**: baja un Excel con las columnas exactas y el
+   cargo como lista desplegable. Complétalo y guárdalo como `.xlsx`.
+3. Arrastra tu archivo `.xlsx` o `.csv`.
 4. Revisa la **Vista previa**, luego **Confirmar Importación**.
 5. Al final ves cuántos se importaron, cuántos se omitieron por
    duplicados y el detalle de cada error con su número de fila.
@@ -492,6 +493,17 @@ revisas la vista previa — cada fila marcada como *vinculado*, *revisar*
 o *nuevo* — y recién entonces **Confirmar importación**. Si un nombre
 no coincide con seguridad, el sistema no adivina: lo importa sin
 vincular y te lo deja como aviso para resolverlo a mano.
+
+**Descargar plantilla:** junto a cada importación (manifiesto, rooming
+list y los cronogramas de transporte y comidas) hay un botón que baja la
+planilla vacía en el formato exacto que lee el sistema. La grilla de
+noches y los cronogramas traen además las fechas de la competencia ya
+puestas. La plantilla cambia según la pestaña: en
+Delegación trae la rooming list por equipo y el cronograma con
+entrenamientos y partidos; en Staff y VIP, la grilla de noches y el
+cronograma de solo partidos. La hoja **Instrucciones** explica qué va en
+cada columna y trae un ejemplo: puedes dejarla en el archivo, no se
+importa.
 
 **Compartir (enlace público):** el botón **Compartir** genera un enlace
 por competencia para pasarle al hotel, la agencia o el staff local; se

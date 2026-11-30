@@ -33,6 +33,11 @@ export const importPersonnel = (file) => {
     headers: { 'Content-Type': 'multipart/form-data' },
   }).then(r => r.data)
 }
+// La planilla vacía que lee el import, con el cargo como lista desplegable.
+export const downloadPersonnelTemplate = async (lang) => {
+  const resp = await api.get('/personnel/import/template.xlsx', { params: { lang }, responseType: 'blob' })
+  saveBlob(resp.data, 'plantilla-personal.xlsx')
+}
 
 // Competitions
 export const getCompetitions = () => api.get('/competitions').then(r => r.data)
@@ -579,6 +584,30 @@ const blobRequest = async (config) => {
     }
     throw err
   }
+}
+
+// Plantillas de los imports: el .xlsx vacío en el formato que lee cada
+// importador, con las fechas de la competencia. `kind` = 'manifest' | 'rooming'.
+// La forma depende de la audiencia (Delegación recibe la planilla de equipos).
+const TEMPLATE_AUDIENCE = { staff: 'staff', delegation: 'delegacion', vip: 'vip' }
+const templateSuffix = (audience) => (audience ? `-${TEMPLATE_AUDIENCE[audience] || audience}` : '')
+export const downloadLogisticsTemplate = async (kind, competitionId, audience, lang) => {
+  const resp = await blobRequest({
+    method: 'get',
+    url: `/logistics/import/${kind}/template.xlsx`,
+    params: { ...logisticsParams(competitionId, audience), lang },
+  })
+  const base = kind === 'manifest' ? 'plantilla-manifiesto' : 'plantilla-rooming'
+  saveBlob(resp.data, `${base}${templateSuffix(audience)}.xlsx`)
+}
+export const downloadLogisticsScheduleTemplate = async (competitionId, section, audience, lang) => {
+  const resp = await blobRequest({
+    method: 'get',
+    url: '/logistics/schedules/import/template.xlsx',
+    params: { competition_id: competitionId, section, audience, lang },
+  })
+  const base = section === 'transport' ? 'plantilla-cronograma-transporte' : 'plantilla-cronograma-comidas'
+  saveBlob(resp.data, `${base}${templateSuffix(audience)}.xlsx`)
 }
 
 // Operación de logística: directorio de contactos y proveedores, salones,
