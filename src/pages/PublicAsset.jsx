@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { getPublicAsset } from '../api/client'
 import { useLanguage } from '../i18n/LanguageContext'
 import { camel } from '../lib/utils'
+import { assetName, assetCategory } from '../lib/assets'
 import { Icon } from '../lib/icons'
 import { Badge } from '../components/ui/Badge'
 import { PublicShell, PublicUnavailable } from '../components/layout/PublicShell'
@@ -44,16 +45,18 @@ export default function PublicAsset() {
   )
 
   const status = STATUS_BADGE[asset.status] || { tone: 'ink' }
+  const name = assetName(asset, lang)
+  const category = assetCategory(asset, lang)
 
   return (
     <PublicShell width="max-w-md" title={inventoryTitle}>
       <div className="max-w-md mx-auto px-4 py-6">
         <div className="fiba-card p-6">
           {asset.photo_url && (
-            <img src={asset.photo_url} alt={asset.name} className="w-full rounded-lg mb-4 aspect-square object-cover" />
+            <img src={asset.photo_url} alt={name} className="w-full rounded-lg mb-4 aspect-square object-cover" />
           )}
 
-          <h1 className="text-2xl font-bold text-ink-900 dark:text-white mb-1">{asset.name}</h1>
+          <h1 className="text-2xl font-bold text-ink-900 dark:text-white mb-1">{name}</h1>
           {asset.brand && <p className="text-fiba-muted text-sm mb-3">{asset.brand} {asset.model}</p>}
 
           <div className="mb-4">
@@ -64,7 +67,7 @@ export default function PublicAsset() {
 
           <dl className="space-y-2 text-sm">
             {asset.serial_number && <Row k={t('assets.serial')} v={asset.serial_number} mono />}
-            {asset.category && <Row k={t('assets.category')} v={asset.category} />}
+            {category && <Row k={t('assets.category')} v={category} />}
             {asset.location && <Row k={t('assets.location')} v={asset.location} />}
             {asset.assigned_to && (
               <>

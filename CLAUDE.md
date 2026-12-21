@@ -792,6 +792,16 @@ legacy `fibaamericascloud.com`).
     - El setup de Google Cloud y el aviso de los tokens de 7 días en modo
       *Testing* están en DEPLOYMENT.md.
 
+27. **Los activos del Inventario tienen nombre, categoría y notas en dos
+    idiomas, en columnas separadas** (migración 062): `name` / `category` /
+    `notes` son el español y `name_en` / `category_en` / `notes_en` el inglés.
+    No se concatenan ("Escritorio / Desk" fue un intento y se deshizo): el
+    frontend elige por el idioma de la app con `assetText()` en
+    `src/lib/assets.js`, y si falta la traducción muestra el español. Vale
+    para la lista, el detalle, Préstamos y la página pública del QR. Los 343
+    activos de la bodega NGC901 (diciembre 2026) tienen las tres traducciones;
+    el resto solo español hasta que alguien las cargue desde el formulario.
+
 ---
 
 ## 🗺️ Mapa del repo

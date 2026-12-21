@@ -7,6 +7,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel } from '../lib/utils'
+import { assetName, assetCategory } from '../lib/assets'
 
 // dark-aware: en claro los text-*-400 sobre card blanca daban ~1.5-2.5:1 (bajo
 // AA). Claro usa -100/-700; oscuro conserva el look original.
@@ -20,6 +21,7 @@ const STATUS_BADGES = {
 const EMPTY_FORM = {
   name: '', serial_number: '', category: '', brand: '', model: '',
   status: 'available', location: '', purchase_date: '', notes: '',
+  name_en: '', category_en: '', notes_en: '',
 }
 
 export default function Assets() {
@@ -52,20 +54,24 @@ export default function Assets() {
   const filtered = useMemo(() => {
     return assets.filter(a => {
       if (statusFilter && a.status !== statusFilter) return false
-      if (categoryFilter && a.category !== categoryFilter) return false
+      if (categoryFilter && assetCategory(a, lang) !== categoryFilter) return false
       if (search) {
         const q = search.toLowerCase()
         return (a.name || '').toLowerCase().includes(q)
+          || (a.name_en || '').toLowerCase().includes(q)
           || (a.serial_number || '').toLowerCase().includes(q)
           || (a.brand || '').toLowerCase().includes(q)
       }
       return true
     })
-  }, [assets, search, statusFilter, categoryFilter])
+  }, [assets, search, statusFilter, categoryFilter, lang])
 
+  // Las opciones salen del idioma activo: cambiar de idioma limpia el filtro
+  // elegido porque el texto ya no coincide con ninguna opción.
   const categoryOptions = useMemo(() =>
-    [...new Set(assets.map(a => a.category).filter(Boolean))].sort(),
-    [assets])
+    [...new Set(assets.map(a => assetCategory(a, lang)).filter(Boolean))].sort(),
+    [assets, lang])
+  useEffect(() => { setCategoryFilter('') }, [lang])
 
   const stats = useMemo(() => ({
     total: assets.length,
@@ -92,6 +98,9 @@ export default function Assets() {
       location: asset.location || '',
       purchase_date: asset.purchase_date || '',
       notes: asset.notes || '',
+      name_en: asset.name_en || '',
+      category_en: asset.category_en || '',
+      notes_en: asset.notes_en || '',
     })
     setShowForm(true)
   }
@@ -119,7 +128,7 @@ export default function Assets() {
   }
 
   async function handleRetire(asset) {
-    if (!confirm(`${t('assets.confirmRetire')} "${asset.name}"?`)) return
+    if (!confirm(`${t('assets.confirmRetire')} "${assetName(asset, lang)}"?`)) return
     try {
       await retireAsset(asset.id)
       await load()
@@ -193,11 +202,11 @@ export default function Assets() {
             {filtered.map(a => (
               <tr key={a.id}>
                 <td className="px-4 py-3">
-                  <Link to={`/inventory/${a.id}`} className="text-fiba-accent hover:underline">{a.name}</Link>
+                  <Link to={`/inventory/${a.id}`} className="text-fiba-accent hover:underline">{assetName(a, lang)}</Link>
                   {a.brand && <div className="text-[11px] text-fiba-muted">{a.brand} {a.model || ''}</div>}
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-fiba-muted">{a.serial_number || '-'}</td>
-                <td className="px-4 py-3">{a.category || '-'}</td>
+                <td className="px-4 py-3">{assetCategory(a, lang) || '-'}</td>
                 <td className="px-4 py-3">{a.location || '-'}</td>
                 <td className="px-4 py-3">
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STATUS_BADGES[a.status]}`}>
@@ -295,6 +304,30 @@ export default function Assets() {
                   onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                   className="fiba-input" />
               </div>
+
+              {/* Versión en inglés: opcional, se muestra cuando la app está en inglés */}
+              <fieldset className="col-span-2 rounded-lg border border-fiba-border p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <legend className="px-1 text-xs font-medium text-fiba-muted">{t('assets.inEnglish')}</legend>
+                <p className="col-span-2 text-xs text-fiba-muted -mt-1">{t('assets.inEnglishHint')}</p>
+                <div>
+                  <label className="fiba-label">{t('assets.nameEn')}</label>
+                  <input value={form.name_en}
+                    onChange={e => setForm(f => ({ ...f, name_en: e.target.value }))}
+                    className="fiba-input" />
+                </div>
+                <div>
+                  <label className="fiba-label">{t('assets.categoryEn')}</label>
+                  <input value={form.category_en}
+                    onChange={e => setForm(f => ({ ...f, category_en: e.target.value }))}
+                    className="fiba-input" />
+                </div>
+                <div className="col-span-2">
+                  <label className="fiba-label">{t('assets.notesEn')}</label>
+                  <textarea rows={2} value={form.notes_en}
+                    onChange={e => setForm(f => ({ ...f, notes_en: e.target.value }))}
+                    className="fiba-input" />
+                </div>
+              </fieldset>
               <div className="col-span-2 flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowForm(false)}
                   className="px-4 py-2 text-sm text-fiba-muted hover:text-ink-900 dark:text-white">

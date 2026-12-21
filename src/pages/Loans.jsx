@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getLoans, returnLoan, deleteLoan } from '../api/client'
 import { useLanguage } from '../i18n/LanguageContext'
+import { assetText } from '../lib/assets'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { fmtDate } from '../lib/utils'
 
 export default function Loans() {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { push } = useToast()
   const { hasEdit } = useAuth()
   const canEdit = hasEdit('loans')
@@ -34,6 +35,7 @@ export default function Loans() {
         const q = search.toLowerCase()
         return (l.assigned_to || '').toLowerCase().includes(q)
           || (l.asset_name || '').toLowerCase().includes(q)
+          || (l.asset_name_en || '').toLowerCase().includes(q)
           || (l.asset_serial_number || '').toLowerCase().includes(q)
       }
       return true
@@ -109,7 +111,7 @@ export default function Loans() {
               return (
                 <tr key={l.id} className={overdue ? 'bg-red-500/5' : ''}>
                   <td className="px-4 py-3">
-                    <Link to={`/inventory/${l.asset_id}`} className="text-fiba-accent hover:underline">{l.asset_name}</Link>
+                    <Link to={`/inventory/${l.asset_id}`} className="text-fiba-accent hover:underline">{assetText(l, 'asset_name', lang)}</Link>
                     <div className="text-[11px] text-fiba-muted font-mono">{l.asset_serial_number || '-'}</div>
                   </td>
                   <td className="px-4 py-3">{l.assigned_to}</td>
