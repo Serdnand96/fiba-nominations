@@ -8,6 +8,11 @@ import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel } from '../lib/utils'
 import { assetName, assetCategory } from '../lib/assets'
+import { Icon } from '../lib/icons'
+
+// La galería es la vista por defecto: el inventario es sobre todo físico y la
+// foto dice más que el nombre. La tabla queda para comparar series y estados.
+const VIEW_KEY = 'fiba_assets_view'
 
 // dark-aware: en claro los text-*-400 sobre card blanca daban ~1.5-2.5:1 (bajo
 // AA). Claro usa -100/-700; oscuro conserva el look original.
@@ -35,6 +40,8 @@ export default function Assets() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
+  const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'gallery')
+  function switchView(v) { setView(v); localStorage.setItem(VIEW_KEY, v) }
 
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -181,9 +188,33 @@ export default function Assets() {
           <option value="">{t('assets.allCategories')}</option>
           {categoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-xs text-fiba-muted">
+            {filtered.length === 1 ? t('assets.countOne') : t('assets.count', { n: filtered.length })}
+          </span>
+          <div role="group" aria-label={t('assets.viewMode')} className="inline-flex rounded-lg border border-fiba-border overflow-hidden">
+            <ViewButton active={view === 'gallery'} onClick={() => switchView('gallery')} label={t('assets.viewGallery')} icon={<Icon.LayoutGrid />} />
+            <ViewButton active={view === 'table'} onClick={() => switchView('table')} label={t('assets.viewTable')} icon={<Icon.ListView />} />
+          </div>
+        </div>
       </div>
 
+      {/* Gallery */}
+      {view === 'gallery' && (
+        filtered.length === 0 ? (
+          <div className="rounded-xl border border-fiba-border px-4 py-12 text-center text-fiba-muted text-sm">{t('assets.noAssets')}</div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {filtered.map(a => (
+              <AssetCard key={a.id} asset={a} lang={lang} t={t} canEdit={canEdit}
+                onEdit={() => openEdit(a)} onRetire={() => handleRetire(a)} />
+            ))}
+          </div>
+        )
+      )}
+
       {/* Table */}
+      {view === 'table' && (
       <div className="rounded-xl border border-fiba-border overflow-hidden">
         <div className="overflow-x-auto">
         <table className="fiba-table">
@@ -236,6 +267,7 @@ export default function Assets() {
         </table>
         </div>
       </div>
+      )}
 
       {/* Modal */}
       {showForm && (
@@ -341,6 +373,61 @@ export default function Assets() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ViewButton({ active, onClick, label, icon }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} title={label} aria-label={label}
+      className={`p-2 transition-colors ${active
+        ? 'bg-fiba-accent text-white'
+        : 'bg-fiba-card text-fiba-muted hover:text-ink-900 dark:hover:text-white'}`}>
+      {icon}
+    </button>
+  )
+}
+
+function AssetCard({ asset, lang, t, canEdit, onEdit, onRetire }) {
+  const name = assetName(asset, lang)
+  const category = assetCategory(asset, lang)
+  return (
+    <div className="fiba-card overflow-hidden flex flex-col">
+      <Link to={`/inventory/${asset.id}`} className="block bg-fiba-surface aspect-square overflow-hidden">
+        {asset.photo_url ? (
+          <img src={asset.photo_url} alt={name} loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-200 hover:scale-[1.03]" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-fiba-muted">
+            <Icon.Photo className="w-8 h-8" />
+          </div>
+        )}
+      </Link>
+      <div className="p-3 flex flex-col gap-1.5 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <Link to={`/inventory/${asset.id}`} className="font-semibold text-sm text-ink-900 dark:text-white hover:text-fiba-accent leading-snug line-clamp-2">
+            {name}
+          </Link>
+          <span className={`shrink-0 inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${STATUS_BADGES[asset.status]}`}>
+            {t(`assets.${camel(asset.status)}`)}
+          </span>
+        </div>
+        {category && <p className="text-xs text-fiba-muted truncate">{category}</p>}
+        {asset.location && (
+          <p className="text-xs text-ink-700 dark:text-gray-300 truncate">{asset.location}</p>
+        )}
+        {asset.assigned_to && (
+          <p className="text-xs text-blue-600 dark:text-blue-400 truncate">{t('assets.assignedTo')}: {asset.assigned_to}</p>
+        )}
+        {canEdit && (
+          <div className="mt-auto pt-2 flex gap-3 text-xs">
+            <button onClick={onEdit} className="text-fiba-muted hover:text-fiba-accent hover:underline">{t('assets.edit')}</button>
+            {asset.status !== 'retired' && (
+              <button onClick={onRetire} className="text-red-400 hover:underline">{t('assets.retire')}</button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
