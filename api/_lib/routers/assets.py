@@ -124,6 +124,7 @@ def list_assets(
         assets = [
             a for a in assets
             if s in (a.get("name") or "").lower()
+            or s in (a.get("name_en") or "").lower()
             or s in (a.get("serial_number") or "").lower()
             or s in (a.get("brand") or "").lower()
         ]

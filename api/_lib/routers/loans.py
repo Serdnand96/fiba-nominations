@@ -26,7 +26,7 @@ def list_loans(
 ):
     q = (
         supabase.table("loans")
-        .select("*, assets(name, serial_number)")
+        .select("*, assets(name, name_en, serial_number)")
         .order("loan_date", desc=True)
     )
     if asset_id:
@@ -38,6 +38,7 @@ def list_loans(
     for r in rows:
         a = r.pop("assets", None) or {}
         r["asset_name"] = a.get("name")
+        r["asset_name_en"] = a.get("name_en")
         r["asset_serial_number"] = a.get("serial_number")
     return rows
 

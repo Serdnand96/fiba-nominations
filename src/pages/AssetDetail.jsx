@@ -8,6 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel, fmtDate } from '../lib/utils'
+import { assetName, assetCategory, assetNotes } from '../lib/assets'
 import { Icon } from '../lib/icons'
 
 const STATUS_BADGES = {
@@ -20,7 +21,7 @@ const STATUS_BADGES = {
 export default function AssetDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { push } = useToast()
   const { hasEdit } = useAuth()
   const canEdit = hasEdit('assets')
@@ -118,6 +119,7 @@ export default function AssetDetail() {
 
   const photos = asset.photos?.length ? asset.photos : (asset.photo_url ? [asset.photo_url] : [])
   const mainPhoto = photos[photoIdx] || photos[0]
+  const name = assetName(asset, lang)
 
   return (
     <div>
@@ -127,7 +129,7 @@ export default function AssetDetail() {
 
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-ink-900 dark:text-white">{asset.name}</h2>
+          <h2 className="text-2xl font-bold text-ink-900 dark:text-white">{name}</h2>
           {asset.brand && (
             <p className="text-fiba-muted text-sm">{asset.brand} {asset.model}</p>
           )}
@@ -150,7 +152,7 @@ export default function AssetDetail() {
               {photos.length > 1 ? t('assets.photoOf', { n: photoIdx + 1, total: photos.length }) : t('assets.photo')}
             </p>
             {mainPhoto ? (
-              <img src={mainPhoto} alt={asset.name} className="w-full rounded-lg object-cover aspect-square" />
+              <img src={mainPhoto} alt={name} className="w-full rounded-lg object-cover aspect-square" />
             ) : (
               <div className="w-full aspect-square rounded-lg bg-fiba-surface flex items-center justify-center text-fiba-muted text-xs">
                 {t('assets.noPhoto')}
@@ -187,7 +189,7 @@ export default function AssetDetail() {
             {asset.qr_code_url ? (
               <>
                 <img src={asset.qr_code_url} alt="QR" className="w-full rounded-lg bg-white p-3" />
-                <a href={asset.qr_code_url} download={`${asset.name}-QR.png`} target="_blank" rel="noreferrer"
+                <a href={asset.qr_code_url} download={`${name}-QR.png`} target="_blank" rel="noreferrer"
                   className="mt-2 inline-block text-sm text-fiba-accent hover:underline">
                   {t('assets.downloadQr')}
                 </a>
@@ -204,12 +206,12 @@ export default function AssetDetail() {
             <h3 className="text-sm font-bold text-ink-900 dark:text-white mb-3">{t('assets.details')}</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <Row k={t('assets.serial')} v={asset.serial_number} />
-              <Row k={t('assets.category')} v={asset.category} />
+              <Row k={t('assets.category')} v={assetCategory(asset, lang)} />
               <Row k={t('assets.brand')} v={asset.brand} />
               <Row k={t('assets.model')} v={asset.model} />
               <Row k={t('assets.location')} v={asset.location} />
               <Row k={t('assets.purchaseDate')} v={asset.purchase_date} />
-              <Row k={t('assets.notes')} v={asset.notes} full />
+              <Row k={t('assets.notes')} v={assetNotes(asset, lang)} full />
             </dl>
           </div>
 

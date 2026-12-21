@@ -11,7 +11,7 @@ def public_asset(asset_id: str):
     """Limited public view of an asset for QR scans. No auth required."""
     res = (
         supabase.table("assets")
-        .select("name,serial_number,category,brand,model,status,location,photo_url")
+        .select("name,name_en,serial_number,category,category_en,brand,model,status,location,photo_url")
         .eq("id", asset_id)
         .execute()
     )
