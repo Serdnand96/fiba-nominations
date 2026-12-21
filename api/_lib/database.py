@@ -2,6 +2,8 @@
 Lightweight Supabase client using httpx instead of the heavy supabase-py SDK.
 This keeps the serverless function under Vercel's 250 MB limit.
 """
+from __future__ import annotations
+
 import os
 import httpx
 
@@ -196,6 +198,35 @@ class _StorageBucket:
         if resp.status_code >= 400:
             raise Exception(f"Storage upload error {resp.status_code}: {resp.text}")
         return resp.json()
+
+    def list(self, folder: str, search: str = "", limit: int = 100) -> list[dict]:
+        """Objetos de una carpeta del bucket, opcionalmente los que contienen `search`.
+
+        Es el listado de Storage (`POST /object/list/{bucket}`). `prefix` es la
+        **carpeta**, no un prefijo de nombre: `photos/abc` devuelve vacío aunque
+        haya un `photos/abc.jpg`. El recorte por nombre va en `search`, que es
+        un "contiene" (ILIKE %search%), así que quien lista filtra después por
+        nombre exacto lo que le interesa. El `name` de cada objeto viene
+        relativo a la carpeta (`abc.jpg`, no `photos/abc.jpg`).
+        """
+        url = f"{self._url}/object/list/{self._bucket}"
+        body = {
+            "prefix": folder,
+            "limit": limit,
+            "offset": 0,
+            "sortBy": {"column": "name", "order": "asc"},
+        }
+        if search:
+            body["search"] = search
+        resp = _HTTP.post(
+            url,
+            headers={**self._headers, "Content-Type": "application/json"},
+            json=body,
+        )
+        if resp.status_code >= 400:
+            raise Exception(f"Storage list error {resp.status_code}: {resp.text}")
+        data = resp.json()
+        return data if isinstance(data, list) else []
 
     def remove(self, paths: list[str]):
         url = f"{self._url}/object/{self._bucket}"
