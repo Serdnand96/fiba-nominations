@@ -2621,6 +2621,8 @@ const translations = {
     purchaseDate: { en: 'Purchase date', es: 'Fecha de compra' },
     notes: { en: 'Notes', es: 'Notas' },
     photo: { en: 'Photo', es: 'Foto' },
+    photos: { en: 'Photos', es: 'Fotos' },
+    photoOf: { en: 'Photo {n} of {total}', es: 'Foto {n} de {total}' },
     qrCode: { en: 'QR code', es: 'Código QR' },
     downloadQr: { en: 'Download QR', es: 'Descargar QR' },
     uploadPhoto: { en: 'Upload photo', es: 'Subir foto' },

@@ -182,7 +182,12 @@ Notas:
   (`"*, personnel(name, role), competitions(name, template_key)"`) o se batchea
   en Python para evitar N+1.
 - Storage y Auth Admin también cuelgan del cliente: `supabase.storage.from_(bucket)`
-  y `supabase.auth.admin` (list/create/update/delete users).
+  (`upload` / `remove` / `get_public_url` / `list`) y `supabase.auth.admin`
+  (list/create/update/delete users). Ojo con `list(folder, search=)`: el
+  `prefix` de Storage es la **carpeta**, no un prefijo de nombre (`photos/abc`
+  devuelve vacío aunque exista `photos/abc.jpg`); el recorte por nombre va en
+  `search` y es un "contiene", así que después se filtra por nombre exacto
+  (`photo_gallery` en `assets.py`).
 
 ## Validación con Pydantic
 

@@ -2,6 +2,7 @@
 import io
 import logging
 import os
+import re
 import uuid
 from typing import Optional
 
@@ -49,6 +50,57 @@ def _upload_to_storage(path: str, content: bytes, content_type: str) -> str:
         file_options={"content-type": content_type, "upsert": "true"},
     )
     return supabase.storage.from_(_BUCKET).get_public_url(path)
+
+
+_PHOTO_EXTS = ("jpg", "jpeg", "png", "webp")
+
+
+def photo_gallery(asset_id: str, photo_url: Optional[str], objects: list[dict], public_url) -> list[str]:
+    """URLs de las fotos de un activo, la principal primero y después las `_<n>`.
+
+    `objects` es el listado de la carpeta `photos/` buscando `<asset_id>`; cada
+    uno trae su `name` (relativo a la carpeta o con ella). Solo entran los que
+    se llaman exactamente `<asset_id>.<ext>` o `<asset_id>_<n>.<ext>`: la
+    búsqueda es un "contiene" y mezclaría otro activo cuyo id la incluya. Las `_<n>`
+    van en orden numérico (la 10 después de la 9, no después de la 1).
+
+    La principal es `photo_url`, que es lo que ve la lista de Inventario; si
+    el activo no la tiene pero el bucket sí trae `<asset_id>.<ext>`, se usa
+    esa. Una `_<n>` repetida con otra extensión se queda con la primera.
+    """
+    pattern = re.compile(
+        rf"^{re.escape(asset_id)}(?:_(\d+))?\.({'|'.join(_PHOTO_EXTS)})$", re.IGNORECASE
+    )
+    main = photo_url or None
+    extras: dict[int, str] = {}
+    for obj in objects or []:
+        name = str((obj or {}).get("name") or "").rsplit("/", 1)[-1]
+        match = pattern.match(name)
+        if not match:
+            continue
+        url = public_url(f"photos/{name}")
+        if match.group(1) is None:
+            main = main or url
+            continue
+        n = int(match.group(1))
+        if n < 2:
+            # `_0` y `_1` no son de la carga: la primera foto es la sin sufijo.
+            continue
+        extras.setdefault(n, url)
+    photos = [main] if main else []
+    photos.extend(url for _, url in sorted(extras.items()))
+    return photos
+
+
+def _asset_photos(asset_id: str, photo_url: Optional[str]) -> list[str]:
+    """La galería del activo; si Storage no responde, al menos la principal."""
+    bucket = supabase.storage.from_(_BUCKET)
+    try:
+        objects = bucket.list("photos", search=asset_id)
+    except Exception as exc:  # noqa: BLE001 - el detalle no se cae por la galería
+        logger.warning("No se pudo listar las fotos de %s: %s", asset_id, exc)
+        objects = []
+    return photo_gallery(asset_id, photo_url, objects, bucket.get_public_url)
 
 
 # ─── GET /assets ────────────────────────────────────────────────────────────
@@ -129,6 +181,7 @@ def get_asset(asset_id: str):
 
     asset["active_loan"] = active[0] if active else None
     asset["loan_history"] = history[:5]
+    asset["photos"] = _asset_photos(asset_id, asset.get("photo_url"))
     return asset
 
 

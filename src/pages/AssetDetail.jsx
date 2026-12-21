@@ -28,6 +28,9 @@ export default function AssetDetail() {
 
   const [asset, setAsset] = useState(null)
   const [loading, setLoading] = useState(true)
+  // Galería: `asset.photos` trae la principal primero y las adicionales del
+  // bucket; el índice elegido vuelve a la principal con cada recarga.
+  const [photoIdx, setPhotoIdx] = useState(0)
   const fileRef = useRef(null)
   const [uploading, setUploading] = useState(false)
 
@@ -59,6 +62,7 @@ export default function AssetDetail() {
     setLoading(true)
     try {
       setAsset(await getAsset(id))
+      setPhotoIdx(0)
     } catch (e) { console.error(e) }
     setLoading(false)
   }
@@ -112,6 +116,9 @@ export default function AssetDetail() {
   if (loading) return <div className="text-fiba-muted text-sm">{t('common.loading')}</div>
   if (!asset) return <div className="text-red-400">{t('assets.notFound')}</div>
 
+  const photos = asset.photos?.length ? asset.photos : (asset.photo_url ? [asset.photo_url] : [])
+  const mainPhoto = photos[photoIdx] || photos[0]
+
   return (
     <div>
       <Link to="/inventory" className="text-fiba-accent text-sm hover:underline mb-3 inline-block">
@@ -139,12 +146,30 @@ export default function AssetDetail() {
         {/* Photo + QR */}
         <div className="grid grid-cols-2 md:grid-cols-1 gap-4">
           <div className="fiba-card p-3">
-            <p className="text-xs text-fiba-muted mb-2">{t('assets.photo')}</p>
-            {asset.photo_url ? (
-              <img src={asset.photo_url} alt={asset.name} className="w-full rounded-lg object-cover aspect-square" />
+            <p className="text-xs text-fiba-muted mb-2">
+              {photos.length > 1 ? t('assets.photoOf', { n: photoIdx + 1, total: photos.length }) : t('assets.photo')}
+            </p>
+            {mainPhoto ? (
+              <img src={mainPhoto} alt={asset.name} className="w-full rounded-lg object-cover aspect-square" />
             ) : (
               <div className="w-full aspect-square rounded-lg bg-fiba-surface flex items-center justify-center text-fiba-muted text-xs">
                 {t('assets.noPhoto')}
+              </div>
+            )}
+            {photos.length > 1 && (
+              <div role="group" aria-label={t('assets.photos')} className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {photos.map((url, i) => (
+                  <button key={url} type="button" onClick={() => setPhotoIdx(i)}
+                    aria-label={t('assets.photoOf', { n: i + 1, total: photos.length })}
+                    aria-pressed={i === photoIdx}
+                    className={`shrink-0 w-14 h-14 rounded-md overflow-hidden border transition-colors focus:outline-none focus:ring-2 focus:ring-fiba-accent/40 ${
+                      i === photoIdx
+                        ? 'border-fiba-accent ring-2 ring-fiba-accent/40'
+                        : 'border-fiba-border opacity-70 hover:opacity-100'
+                    }`}>
+                    <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  </button>
+                ))}
               </div>
             )}
             {canEdit && (
