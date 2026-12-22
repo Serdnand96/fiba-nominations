@@ -806,6 +806,13 @@ legacy `fibaamericascloud.com`).
     lee de ahí y un número suelto busca la etiqueta exacta antes que el texto
     (`filter_by_search` en `assets.py`, `filterAssetsBySearch` en
     `src/lib/assets.js`: misma regla en los dos lados, con test).
+    Los activos llevan además una **etiqueta de color** opcional (`tag`,
+    migración 063: `yellow`, `red`, `green`, `blue`, `orange`, `purple`), para
+    agrupar cosas que van juntas sin importar la categoría ni la unidad. Es un
+    conjunto cerrado repetido en el CHECK, en `AssetTag` (schemas.py) y en
+    `ASSET_TAGS` (`src/lib/assets.js`); el nombre visible sale de i18n. Es el
+    único campo que el PUT de un activo vacía a propósito (`tag: null` quita la
+    etiqueta; los demás `None` siguen siendo "no tocar").
 
 ---
 

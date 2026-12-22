@@ -179,6 +179,12 @@ class NominationUpdate(BaseModel):
 
 # ─── INVENTORY ─────────────────────────────────────────────────────────────
 
+# Colores de la etiqueta de un activo (migración 063). Conjunto cerrado: el
+# CHECK de la tabla y el selector del frontend (`ASSET_TAGS` en
+# src/lib/assets.js) repiten esta lista.
+AssetTag = Literal["yellow", "red", "green", "blue", "orange", "purple"]
+
+
 class AssetCreate(BaseModel):
     name: str
     name_en: Optional[str] = None       # versión en inglés; None = se muestra `name`
@@ -192,6 +198,7 @@ class AssetCreate(BaseModel):
     purchase_date: Optional[str] = None
     notes: Optional[str] = None
     notes_en: Optional[str] = None
+    tag: Optional[AssetTag] = None       # etiqueta de color; None = sin etiqueta
 
 
 class AssetUpdate(BaseModel):
@@ -207,6 +214,7 @@ class AssetUpdate(BaseModel):
     purchase_date: Optional[str] = None
     notes: Optional[str] = None
     notes_en: Optional[str] = None
+    tag: Optional[AssetTag] = None       # None explícito = quitar la etiqueta
 
 
 class LoanCreate(BaseModel):

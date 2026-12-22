@@ -8,7 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel, fmtDate } from '../lib/utils'
-import { assetName, assetCategory, assetNotes } from '../lib/assets'
+import { assetName, assetCategory, assetNotes, TAG_DOT, tagLabel } from '../lib/assets'
 import { Icon } from '../lib/icons'
 
 const STATUS_BADGES = {
@@ -133,9 +133,17 @@ export default function AssetDetail() {
           {asset.brand && (
             <p className="text-fiba-muted text-sm">{asset.brand} {asset.model}</p>
           )}
-          <span className={`inline-block mt-2 px-2 py-0.5 rounded text-xs font-medium ${STATUS_BADGES[asset.status]}`}>
-            {t(`assets.${camel(asset.status)}`)}
-          </span>
+          <div className="mt-2 flex items-center gap-2">
+            <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STATUS_BADGES[asset.status]}`}>
+              {t(`assets.${camel(asset.status)}`)}
+            </span>
+            {asset.tag && TAG_DOT[asset.tag] && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-fiba-muted">
+                <span className={`inline-block w-2.5 h-2.5 rounded-full border ${TAG_DOT[asset.tag]}`} aria-hidden="true" />
+                {tagLabel(t, asset.tag)}
+              </span>
+            )}
+          </div>
         </div>
         {canEditLoans && asset.status === 'available' && (
           <button onClick={() => setShowLoanForm(true)} className="btn-fiba">

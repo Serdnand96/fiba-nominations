@@ -7,7 +7,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel } from '../lib/utils'
-import { assetName, assetCategory, assetLabel, filterAssetsBySearch } from '../lib/assets'
+import { assetName, assetCategory, assetLabel, filterAssetsBySearch, ASSET_TAGS, TAG_DOT, tagLabel } from '../lib/assets'
 import { Icon } from '../lib/icons'
 
 // La galería es la vista por defecto: el inventario es sobre todo físico y la
@@ -26,7 +26,7 @@ const STATUS_BADGES = {
 const EMPTY_FORM = {
   name: '', serial_number: '', category: '', brand: '', model: '',
   status: 'available', location: '', purchase_date: '', notes: '',
-  name_en: '', category_en: '', notes_en: '',
+  name_en: '', category_en: '', notes_en: '', tag: '',
 }
 
 export default function Assets() {
@@ -40,6 +40,7 @@ export default function Assets() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
+  const [tagFilter, setTagFilter] = useState('')
   const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'gallery')
   function switchView(v) { setView(v); localStorage.setItem(VIEW_KEY, v) }
 
@@ -62,10 +63,11 @@ export default function Assets() {
     const base = assets.filter(a => {
       if (statusFilter && a.status !== statusFilter) return false
       if (categoryFilter && assetCategory(a, lang) !== categoryFilter) return false
+      if (tagFilter && a.tag !== tagFilter) return false
       return true
     })
     return filterAssetsBySearch(base, search)
-  }, [assets, search, statusFilter, categoryFilter, lang])
+  }, [assets, search, statusFilter, categoryFilter, tagFilter, lang])
 
   // Las opciones salen del idioma activo: cambiar de idioma limpia el filtro
   // elegido porque el texto ya no coincide con ninguna opción.
@@ -102,6 +104,7 @@ export default function Assets() {
       name_en: asset.name_en || '',
       category_en: asset.category_en || '',
       notes_en: asset.notes_en || '',
+      tag: asset.tag || '',
     })
     setShowForm(true)
   }
@@ -182,6 +185,11 @@ export default function Assets() {
           <option value="">{t('assets.allCategories')}</option>
           {categoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
+        <select value={tagFilter} onChange={e => setTagFilter(e.target.value)}
+          className="fiba-select !w-auto min-w-[160px] flex-shrink-0">
+          <option value="">{t('assets.allTags')}</option>
+          {ASSET_TAGS.map(c => <option key={c} value={c}>{tagLabel(t, c)}</option>)}
+        </select>
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs text-fiba-muted">
             {filtered.length === 1 ? t('assets.countOne') : t('assets.count', { n: filtered.length })}
@@ -227,6 +235,7 @@ export default function Assets() {
             {filtered.map(a => (
               <tr key={a.id}>
                 <td className="px-4 py-3">
+                  <TagDot tag={a.tag} t={t} />
                   <Link to={`/inventory/${a.id}`} className="text-fiba-accent hover:underline">{assetName(a, lang)}</Link>
                   {a.brand && <div className="text-[11px] text-fiba-muted">{a.brand} {a.model || ''}</div>}
                   {assetLabel(a) && <div className="text-[11px] text-fiba-muted font-mono">#{assetLabel(a)}</div>}
@@ -314,6 +323,15 @@ export default function Assets() {
                 </select>
               </div>
               <div>
+                <label className="fiba-label">{t('assets.tag')}</label>
+                <select value={form.tag}
+                  onChange={e => setForm(f => ({ ...f, tag: e.target.value }))}
+                  className="fiba-select">
+                  <option value="">{t('assets.noTag')}</option>
+                  {ASSET_TAGS.map(c => <option key={c} value={c}>{tagLabel(t, c)}</option>)}
+                </select>
+              </div>
+              <div>
                 <label className="fiba-label">{t('assets.location')}</label>
                 <input value={form.location}
                   onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
@@ -383,6 +401,16 @@ function ViewButton({ active, onClick, label, icon }) {
   )
 }
 
+// Punto de color de la etiqueta; el nombre va en title y para lectores de pantalla.
+export function TagDot({ tag, t, className = '' }) {
+  if (!tag || !TAG_DOT[tag]) return null
+  const label = tagLabel(t, tag)
+  return (
+    <span className={`inline-block w-2.5 h-2.5 rounded-full border align-middle mr-1.5 ${TAG_DOT[tag]} ${className}`}
+      title={label} role="img" aria-label={label} />
+  )
+}
+
 function AssetCard({ asset, lang, t, canEdit, onEdit, onRetire }) {
   const name = assetName(asset, lang)
   const category = assetCategory(asset, lang)
@@ -402,7 +430,7 @@ function AssetCard({ asset, lang, t, canEdit, onEdit, onRetire }) {
       <div className="p-3 flex flex-col gap-1.5 flex-1">
         <div className="flex items-start justify-between gap-2">
           <Link to={`/inventory/${asset.id}`} className="font-semibold text-sm text-ink-900 dark:text-white hover:text-fiba-accent leading-snug line-clamp-2">
-            {name}
+            <TagDot tag={asset.tag} t={t} />{name}
           </Link>
           <span className={`shrink-0 inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${STATUS_BADGES[asset.status]}`}>
             {t(`assets.${camel(asset.status)}`)}

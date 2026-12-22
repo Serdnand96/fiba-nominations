@@ -16,6 +16,26 @@ export const assetName = (asset, lang) => assetText(asset, 'name', lang)
 export const assetCategory = (asset, lang) => assetText(asset, 'category', lang)
 export const assetNotes = (asset, lang) => assetText(asset, 'notes', lang)
 
+// ── Etiqueta de color ───────────────────────────────────────────────────────
+//
+// Conjunto cerrado, el mismo del CHECK de la migración 063 y de `AssetTag` en
+// schemas.py. El nombre visible sale de i18n (`assets.tagYellow`, …).
+
+export const ASSET_TAGS = ['yellow', 'red', 'green', 'blue', 'orange', 'purple']
+
+// Clases del punto de color. Relleno sólido con borde más oscuro para que se
+// lea igual sobre card clara y oscura.
+export const TAG_DOT = {
+  yellow: 'bg-yellow-400 border-yellow-600',
+  red:    'bg-red-500 border-red-700',
+  green:  'bg-emerald-500 border-emerald-700',
+  blue:   'bg-blue-500 border-blue-700',
+  orange: 'bg-orange-500 border-orange-700',
+  purple: 'bg-purple-500 border-purple-700',
+}
+
+export const tagLabel = (t, tag) => tag ? t(`assets.tag${tag[0].toUpperCase()}${tag.slice(1)}`) : ''
+
 // ── Búsqueda ────────────────────────────────────────────────────────────────
 //
 // La etiqueta de la bodega ("Etiqueta 353.") y el QR de la mudanza
