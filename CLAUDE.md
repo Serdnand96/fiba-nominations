@@ -801,6 +801,11 @@ legacy `fibaamericascloud.com`).
     para la lista, el detalle, Préstamos y la página pública del QR. Los 343
     activos de la bodega NGC901 (diciembre 2026) tienen las tres traducciones;
     el resto solo español hasta que alguien las cargue desde el formulario.
+    La **etiqueta de la bodega** ("Etiqueta 353.") y el **QR de la mudanza**
+    ("QR bodega XXXX.") viven en `notes`, no en una columna: la búsqueda los
+    lee de ahí y un número suelto busca la etiqueta exacta antes que el texto
+    (`filter_by_search` en `assets.py`, `filterAssetsBySearch` en
+    `src/lib/assets.js`: misma regla en los dos lados, con test).
 
 ---
 

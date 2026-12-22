@@ -103,6 +103,49 @@ def _asset_photos(asset_id: str, photo_url: Optional[str]) -> list[str]:
     return photo_gallery(asset_id, photo_url, objects, bucket.get_public_url)
 
 
+# ─── Búsqueda ───────────────────────────────────────────────────────────────
+#
+# La etiqueta de la bodega ("Etiqueta 353.") y el QR de la mudanza
+# ("QR bodega 43MXUCYAX2.") viven en `notes`, no en una columna. Un número
+# suelto busca la etiqueta exacta (o el n.º de serie exacto) antes que el
+# texto, para que lo que está pegado en la caja traiga esa caja y no todo lo
+# que contenga esos dígitos; sin etiqueta igual cae a la búsqueda por texto.
+# El frontend aplica la misma regla en `src/lib/assets.js`.
+
+_LABEL_RE = re.compile(r"\bEtiqueta (\d+)\.")
+_QR_RE = re.compile(r"\bQR bodega ([A-Z0-9]+)\.")
+_TEXT_FIELDS = ("name", "name_en", "serial_number", "brand", "model", "notes", "notes_en")
+
+
+def asset_label(asset: dict) -> str:
+    m = _LABEL_RE.search(asset.get("notes") or "")
+    return m.group(1) if m else ""
+
+
+def asset_warehouse_qr(asset: dict) -> str:
+    m = _QR_RE.search(asset.get("notes") or "")
+    return m.group(1) if m else ""
+
+
+def filter_by_search(assets: list[dict], search: str) -> list[dict]:
+    raw = (search or "").strip()
+    if not raw:
+        return assets
+    if re.fullmatch(r"#?\d+", raw):
+        number = raw.lstrip("#")
+        exact = [a for a in assets if asset_label(a) == number or (a.get("serial_number") or "") == number]
+        if exact:
+            return exact
+    if re.fullmatch(r"[A-Za-z0-9]{6,}", raw):
+        code = raw.upper()
+        exact = [a for a in assets
+                 if asset_warehouse_qr(a) == code or (a.get("serial_number") or "").upper() == code]
+        if exact:
+            return exact
+    q = raw.lower()
+    return [a for a in assets if any(q in (a.get(f) or "").lower() for f in _TEXT_FIELDS)]
+
+
 # ─── GET /assets ────────────────────────────────────────────────────────────
 @router.get("")
 def list_assets(
@@ -120,14 +163,7 @@ def list_assets(
 
     # Filter by search client-side (Supabase REST has limited OR support across columns)
     if search:
-        s = search.lower()
-        assets = [
-            a for a in assets
-            if s in (a.get("name") or "").lower()
-            or s in (a.get("name_en") or "").lower()
-            or s in (a.get("serial_number") or "").lower()
-            or s in (a.get("brand") or "").lower()
-        ]
+        assets = filter_by_search(assets, search)
 
     # Attach active loan info — fetch all active loans then join in memory
     # (the older supabase-py version doesn't expose .in_/.filter on the builder)

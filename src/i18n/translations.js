@@ -2646,7 +2646,7 @@ const translations = {
     viewTable: { en: 'Table view', es: 'Vista tabla' },
     count: { en: '{n} assets', es: '{n} activos' },
     countOne: { en: '1 asset', es: '1 activo' },
-    searchPlaceholder: { en: 'Search by name, serial, brand...', es: 'Buscar por nombre, n.º de serie, marca...' },
+    searchPlaceholder: { en: 'Search by name, label, serial, brand...', es: 'Buscar por nombre, etiqueta, n.º de serie, marca...' },
     total: { en: 'Total', es: 'Total' },
     assignedTo: { en: 'Assigned to', es: 'Asignado a' },
     view: { en: 'View', es: 'Ver' },
