@@ -7,7 +7,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
 import { camel } from '../lib/utils'
-import { assetName, assetCategory } from '../lib/assets'
+import { assetName, assetCategory, assetLabel, filterAssetsBySearch } from '../lib/assets'
 import { Icon } from '../lib/icons'
 
 // La galería es la vista por defecto: el inventario es sobre todo físico y la
@@ -59,18 +59,12 @@ export default function Assets() {
   }
 
   const filtered = useMemo(() => {
-    return assets.filter(a => {
+    const base = assets.filter(a => {
       if (statusFilter && a.status !== statusFilter) return false
       if (categoryFilter && assetCategory(a, lang) !== categoryFilter) return false
-      if (search) {
-        const q = search.toLowerCase()
-        return (a.name || '').toLowerCase().includes(q)
-          || (a.name_en || '').toLowerCase().includes(q)
-          || (a.serial_number || '').toLowerCase().includes(q)
-          || (a.brand || '').toLowerCase().includes(q)
-      }
       return true
     })
+    return filterAssetsBySearch(base, search)
   }, [assets, search, statusFilter, categoryFilter, lang])
 
   // Las opciones salen del idioma activo: cambiar de idioma limpia el filtro
@@ -235,6 +229,7 @@ export default function Assets() {
                 <td className="px-4 py-3">
                   <Link to={`/inventory/${a.id}`} className="text-fiba-accent hover:underline">{assetName(a, lang)}</Link>
                   {a.brand && <div className="text-[11px] text-fiba-muted">{a.brand} {a.model || ''}</div>}
+                  {assetLabel(a) && <div className="text-[11px] text-fiba-muted font-mono">#{assetLabel(a)}</div>}
                 </td>
                 <td className="px-4 py-3 font-mono text-xs text-fiba-muted">{a.serial_number || '-'}</td>
                 <td className="px-4 py-3">{assetCategory(a, lang) || '-'}</td>
@@ -391,6 +386,7 @@ function ViewButton({ active, onClick, label, icon }) {
 function AssetCard({ asset, lang, t, canEdit, onEdit, onRetire }) {
   const name = assetName(asset, lang)
   const category = assetCategory(asset, lang)
+  const label = assetLabel(asset)
   return (
     <div className="fiba-card overflow-hidden flex flex-col">
       <Link to={`/inventory/${asset.id}`} className="block bg-fiba-surface aspect-square overflow-hidden">
@@ -413,8 +409,11 @@ function AssetCard({ asset, lang, t, canEdit, onEdit, onRetire }) {
           </span>
         </div>
         {category && <p className="text-xs text-fiba-muted truncate">{category}</p>}
-        {asset.location && (
-          <p className="text-xs text-ink-700 dark:text-gray-300 truncate">{asset.location}</p>
+        {(asset.location || label) && (
+          <p className="text-xs text-ink-700 dark:text-gray-300 truncate">
+            {label && <span className="font-mono text-fiba-muted mr-1.5">#{label}</span>}
+            {asset.location}
+          </p>
         )}
         {asset.assigned_to && (
           <p className="text-xs text-blue-600 dark:text-blue-400 truncate">{t('assets.assignedTo')}: {asset.assigned_to}</p>
