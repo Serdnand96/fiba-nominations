@@ -152,6 +152,7 @@ def list_assets(
     search: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
+    tag: Optional[str] = Query(None),
 ):
     """List assets with optional filters. Joins active loan info."""
     q = supabase.table("assets").select("*").order("created_at", desc=True)
@@ -159,6 +160,8 @@ def list_assets(
         q = q.eq("status", status)
     if category:
         q = q.eq("category", category)
+    if tag:
+        q = q.eq("tag", tag)
     assets = q.execute().data or []
 
     # Filter by search client-side (Supabase REST has limited OR support across columns)
@@ -253,7 +256,10 @@ def create_asset(data: AssetCreate, request: Request):
 # ─── PUT /assets/{id} ───────────────────────────────────────────────────────
 @router.put("/{asset_id}", dependencies=[Depends(require_edit("assets"))])
 def update_asset(asset_id: str, data: AssetUpdate):
-    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    # None quiere decir "no tocar", salvo en `tag`: mandarlo en null quita la
+    # etiqueta (es el único campo que se vacía a propósito desde el formulario).
+    sent = data.model_dump(exclude_unset=True)
+    updates = {k: v for k, v in sent.items() if v is not None or k == "tag"}
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update")
     result = (

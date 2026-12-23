@@ -39,13 +39,13 @@ def test_schemas_accept_the_english_fields():
 
 
 def test_search_matches_the_english_name(db):
-    found = assets.list_assets(search="desk", status=None, category=None)
+    found = assets.list_assets(search="desk", status=None, category=None, tag=None)
     assert [a["id"] for a in found] == [ASSET]
     assert found[0]["name_en"] == "Desk"
 
 
 def test_search_still_matches_the_spanish_name(db):
-    found = assets.list_assets(search="silla", status=None, category=None)
+    found = assets.list_assets(search="silla", status=None, category=None, tag=None)
     assert [a["name"] for a in found] == ["Silla"]
 
 
