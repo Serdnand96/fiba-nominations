@@ -612,12 +612,29 @@ def sync_competition(comp: dict, client: GdapClient | None = None, *, dry_run: b
 
         if match:
             update_data = {}
-            if fiba_game.get("score_a") is not None:
-                update_data["score_a"] = fiba_game["score_a"]
-            if fiba_game.get("score_b") is not None:
-                update_data["score_b"] = fiba_game["score_b"]
-            if fiba_game.get("status"):
-                update_data["status"] = fiba_game["status"]
+            # El marcador de FIBA va en SU orden de equipos. Como los equipos no
+            # se pisan (más abajo), con local y visitante al revés hay que darlo
+            # vuelta o gana el que perdió; y si el cruce es otro, ese resultado
+            # no es de esta fila.
+            mismatch = team_mismatch(match, fiba_game)
+            kind = mismatch["kind"] if mismatch else None
+            # Los nombres mandan sobre los códigos: un código mal cargado no
+            # convierte el partido en otro, y sin códigos igual puede venir
+            # invertido.
+            ours = (match.get("team_a"), match.get("team_b"))
+            theirs = (fiba_game.get("team_a"), fiba_game.get("team_b"))
+            if ours == theirs:
+                kind = None
+            elif ours == theirs[::-1]:
+                kind = "swapped"
+            if kind != "differs":
+                first, second = ("score_b", "score_a") if kind == "swapped" else ("score_a", "score_b")
+                if fiba_game.get(first) is not None:
+                    update_data["score_a"] = fiba_game[first]
+                if fiba_game.get(second) is not None:
+                    update_data["score_b"] = fiba_game[second]
+                if fiba_game.get("status"):
+                    update_data["status"] = fiba_game["status"]
             # Una fila que matcheó por fecha + equipos queda enganchada al
             # gameId: el próximo sync la encuentra aunque cambie la fecha.
             if fiba_game.get("fiba_game_id") and not match.get("fiba_game_id"):
@@ -660,8 +677,14 @@ def sync_competition(comp: dict, client: GdapClient | None = None, *, dry_run: b
             # cambia la sede, los traslados y el texto de las cartas, así que es
             # una decisión de una persona, no del sync. Se reporta con los dos
             # valores para que la UI ofrezca aplicarlo de un clic.
-            mismatch = team_mismatch(match, fiba_game)
             if mismatch:
+                # Aplicar los equipos de FIBA tiene que traer también su
+                # marcador y estado: el marcador guardado está en nuestro orden,
+                # y un torneo terminado no vuelve a sincronizarse solo.
+                if fiba_game.get("status") != "scheduled":
+                    mismatch["fiba"].update(
+                        {k: fiba_game[k] for k in ("score_a", "score_b", "status") if fiba_game.get(k) is not None}
+                    )
                 mismatches.append(mismatch)
 
             # Solo si algo cambió: el cron pasa cada 15 minutos y un UPDATE

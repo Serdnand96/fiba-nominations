@@ -562,3 +562,46 @@ def test_cron_keeps_syncing_a_window_until_its_last_fiba_game(fake_db, monkeypat
 
     assert on(dt.date(2027, 1, 24)) == (["w1"], ["w1"])     # se juega La Asunción
     assert on(dt.date(2027, 1, 27)) == ([], [])              # ya no queda nada
+
+
+# ── Equipos cruzados ─────────────────────────────────────────────────────────
+
+def _stored(a, b, score=(None, None)):
+    return {"id": "g1", "competition_id": "comp-1", "fiba_game_id": 1, "date": "2026-10-23",
+            "team_a": f"Team {a}", "team_a_code": a, "team_b": f"Team {b}", "team_b_code": b,
+            "score_a": score[0], "score_b": score[1], "status": "scheduled"}
+
+
+def _sync_one(fake_db, stored):
+    fake_db.tables["competitions"] = [comp()]
+    fake_db.tables["game_schedule"] = [stored]
+    feed = [game(1, a="DSC", b="OTC", status="VALID", score=(106, 95))]
+    report = fiba_sync.sync_competition(comp(), FakeClient(feed))
+    return report, fake_db.tables["game_schedule"][0]
+
+
+def test_swapped_teams_get_the_score_turned_around(fake_db):
+    report, row = _sync_one(fake_db, _stored("OTC", "DSC"))
+    assert (row["team_a_code"], row["score_a"], row["score_b"]) == ("OTC", 95, 106)
+    assert row["status"] == "completed"
+    # "Usar datos de FIBA" manda equipos y marcador juntos, en el orden de FIBA.
+    fiba = report["mismatches"][0]["fiba"]
+    assert (fiba["team_a_code"], fiba["score_a"], fiba["score_b"]) == ("DSC", 106, 95)
+
+
+def test_a_different_fixture_does_not_get_another_games_result(fake_db):
+    report, row = _sync_one(fake_db, _stored("AAA", "BBB"))
+    assert (row["score_a"], row["score_b"], row["status"]) == (None, None, "scheduled")
+    assert report["mismatches"][0]["kind"] == "differs"
+    assert report["mismatches"][0]["fiba"]["status"] == "completed"
+
+
+def test_a_wrong_team_code_with_the_same_names_still_gets_the_result(fake_db):
+    _, row = _sync_one(fake_db, {**_stored("DSC", "OTC"), "team_b_code": "XXX"})
+    assert (row["score_a"], row["score_b"], row["status"]) == (106, 95, "completed")
+
+
+def test_swapped_teams_without_codes_also_get_the_score_turned_around(fake_db):
+    _, row = _sync_one(fake_db, {**_stored("OTC", "DSC"), "team_a_code": None, "team_b_code": None})
+    assert (row["score_a"], row["score_b"]) == (95, 106)
+
