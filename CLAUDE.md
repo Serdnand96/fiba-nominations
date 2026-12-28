@@ -401,7 +401,11 @@ legacy `fibaamericascloud.com`).
       (un QF o una final todavía no definidos) no se importan: el reporte los
       cuenta en `pending_in_fiba` y entran solos cuando FIBA los complete.
     - Los equipos invertidos se reportan (`mismatches`), no se aplican: quién es
-      local define la sede y el texto de las cartas.
+      local define la sede y el texto de las cartas. El marcador **sí** se
+      guarda dado vuelta, en el orden de nuestra fila (si no, gana el que
+      perdió), y si el cruce es otro no se guarda ni marcador ni estado. El
+      `fiba` del mismatch trae también el marcador, para que aplicar los
+      equipos no lo deje cruzado.
     - "Nuevas en FIBA" (`GET /competitions/fiba/discover`) lista lo que GDAP
       tiene en Americas (`zoneId=10`) y ninguna competencia nuestra vincula.
       Solo lista; el alta la decide una persona.
