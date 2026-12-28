@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { camel } from '../lib/utils'
 import { assetName, assetCategory, assetLabel, filterAssetsBySearch, ASSET_TAGS, TAG_DOT, tagLabel } from '../lib/assets'
 import { Icon } from '../lib/icons'
+import TagSharePanel from './assets/TagSharePanel'
 
 // La galería es la vista por defecto: el inventario es sobre todo físico y la
 // foto dice más que el nombre. La tabla queda para comparar series y estados.
@@ -41,6 +42,7 @@ export default function Assets() {
   const [statusFilter, setStatusFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [tagFilter, setTagFilter] = useState('')
+  const [sharingTag, setSharingTag] = useState(null)
   const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'gallery')
   function switchView(v) { setView(v); localStorage.setItem(VIEW_KEY, v) }
 
@@ -190,6 +192,12 @@ export default function Assets() {
           <option value="">{t('assets.allTags')}</option>
           {ASSET_TAGS.map(c => <option key={c} value={c}>{tagLabel(t, c)}</option>)}
         </select>
+        {canEdit && tagFilter && (
+          <button type="button" onClick={() => setSharingTag(tagFilter)}
+            className="btn-fiba-ghost inline-flex items-center gap-1.5 text-sm px-3 flex-shrink-0">
+            <Icon.Link className="w-4 h-4" />{t('assets.share')}
+          </button>
+        )}
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs text-fiba-muted">
             {filtered.length === 1 ? t('assets.countOne') : t('assets.count', { n: filtered.length })}
@@ -386,6 +394,8 @@ export default function Assets() {
           </div>
         </div>
       )}
+
+      {sharingTag && <TagSharePanel tag={sharingTag} onClose={() => setSharingTag(null)} />}
     </div>
   )
 }

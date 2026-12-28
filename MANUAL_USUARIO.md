@@ -687,6 +687,16 @@ queda en el historial del activo.
 ves su ficha. El QR también abre una página pública con los datos básicos
 del activo, sin necesidad de entrar al sistema.
 
+**Compartir una etiqueta de color.** Para mandarle a alguien sin cuenta la
+lista de lo que va junto (por ejemplo, todo lo marcado en amarillo), filtra
+el Inventario por esa etiqueta y toca **Compartir**. Copia el enlace o baja
+el QR. Quien lo abra ve la foto, el número de etiqueta y el nombre de cada
+artículo, en español o en inglés; no ve la ubicación en la bodega, la
+condición ni las notas. La lista se mantiene al día sola: lo que marques o
+desmarques después aparece o desaparece. Si el enlace llega a quien no
+debía, **Generar enlace nuevo** invalida el anterior, y **Desactivar** lo
+apaga sin cambiarlo.
+
 ---
 
 ### 🔐 Usuarios

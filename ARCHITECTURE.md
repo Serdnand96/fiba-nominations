@@ -86,6 +86,7 @@ Rutas públicas (sin login, el token o el id es la credencial):
 | `/availability/:token`   | `/api/public/availability/…`        | Autoservicio de disponibilidad          |
 | `/logistica/:token`      | `/api/public/logistics/…`           | Logística completa de una competencia   |
 | `/checklist/:token`      | `/api/public/checklists/…`          | Control de sede por partido (**escribe**) |
+| `/inventario/:token`     | `/api/public/assets/tag/…`          | Activos de una etiqueta de color        |
 
 ### Módulos compartidos (`src/lib/`)
 

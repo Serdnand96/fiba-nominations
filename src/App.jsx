@@ -19,6 +19,7 @@ const PublicAvailability = lazy(() => import('./pages/PublicAvailability'))
 // el link compartido de una competencia)
 const PublicLogistics = lazy(() => import('./pages/PublicLogistics'))
 const PublicChecklist = lazy(() => import('./pages/PublicChecklist'))
+const PublicAssetTag  = lazy(() => import('./pages/PublicAssetTag'))
 
 // Lazy-load every authenticated page so the initial bundle is small
 const Feed         = lazy(() => import('./pages/Feed'))
@@ -106,8 +107,9 @@ function PermissionGuard({ module, children }) {
   return children
 }
 
-// Rutas sin sesión: activo por QR, disponibilidad, logística y checklist.
-const PUBLIC_PATH = /^\/(asset\/[0-9a-f-]+|(availability|logistica|checklist)\/[A-Za-z0-9_-]{16,}$)/i
+// Rutas sin sesión: activo por QR, disponibilidad, logística, checklist y la
+// lista de una etiqueta del Inventario.
+const PUBLIC_PATH = /^\/(asset\/[0-9a-f-]+|(availability|logistica|checklist|inventario)\/[A-Za-z0-9_-]{16,}$)/i
 
 export default function App() {
   const { user, loading, hasView, isSuperadmin } = useAuth()
@@ -188,6 +190,23 @@ export default function App() {
       }>
         <Routes>
           <Route path="/checklist/:token" element={<PublicChecklist />} />
+        </Routes>
+      </Suspense>
+    )
+  }
+
+  // Lista pública de una etiqueta de color del Inventario: /inventario/<token>.
+  // Solo lectura, mismo guard de token largo. La ruta autenticada es
+  // /inventory, así que no hay choque.
+  if (typeof window !== 'undefined' && /^\/inventario\/[A-Za-z0-9_-]{16,}$/.test(window.location.pathname)) {
+    return (
+      <Suspense fallback={
+        <div className="min-h-screen bg-ink-50 dark:bg-navy-950 flex items-center justify-center">
+          <div className="w-6 h-6 border-2 border-basketball-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }>
+        <Routes>
+          <Route path="/inventario/:token" element={<PublicAssetTag />} />
         </Routes>
       </Suspense>
     )

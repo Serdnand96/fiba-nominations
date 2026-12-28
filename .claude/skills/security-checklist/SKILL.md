@@ -83,8 +83,8 @@ El contrato completo está en `BUDGET_MODULE.md`.
   usuario en `request.state.user` (ver `api/index.py`).
 - **Bypassa auth solo para:** `OPTIONS`, `/api` (health) y `/api/public/*`.
 - Las rutas públicas (`/api/public/*`) llevan rate-limit por IP (60/min). Hoy
-  son cuatro: `public_assets` (QR), `public_availability`, `public_logistics`
-  y `public_checklists`. Una escritura pública solo es aceptable atada a un
+  son cuatro routers: `public_assets` (QR y lista por etiqueta, §5b),
+  `public_availability`, `public_logistics` y `public_checklists`. Una escritura pública solo es aceptable atada a un
   token de competencia (availability y checklists): sin token, nada se escribe.
 - `/download` y `/export/pdf` **requieren auth** (hallazgo de pen-test N1): el
   frontend manda el JWT vía fetch+blob. No los abras.
@@ -202,6 +202,19 @@ El contrato completo está en `BUDGET_MODULE.md`.
   corrida cerrada sea de solo lectura desde afuera (reabrir exige permiso
   `games`), y que el mismo 404 cubra token inválido, inexistente o
   desactivado, igual que en logística.
+- **La lista de una etiqueta del Inventario** (`public_assets.py`,
+  `/api/public/assets/tag/{token}`, tabla `asset_tag_links`, migración 064):
+  un link por color, mismo modelo y mismo 404 uniforme (`_resolve_tag_link`).
+  Publica una **proyección cerrada**, `_TAG_PUBLIC_FIELDS` más el número de
+  etiqueta: foto, nombre y categoría (ES/EN). **Nada** de `notes` (el número
+  sale de ahí con `asset_label()`, pero el texto no se devuelve), `location`,
+  `serial_number`, `status` ni préstamos: fue decisión del cliente. **Ni el
+  id del activo**, tampoco dentro de una URL: con el id se abre `/asset/<id>`
+  (el QR), que muestra todo eso. Por eso la foto es una copia en
+  `shared/<nombre>-<etiqueta>.jpg` y no `photo_url` (`photos/<id>.jpg`); un
+  test afirma que ningún id aparece en la respuesta. Los
+  retirados no salen. Los cuatro endpoints del panel (`/assets/tag-links/*`)
+  piden `require_edit("assets")`, también el GET, porque devuelve el secreto.
 
 ## 6. Storage privado
 

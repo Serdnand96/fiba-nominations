@@ -947,8 +947,19 @@ export const revertTemplate = (key) => api.delete(`/templates/${key}/custom`).th
 export const duplicateTemplate = (sourceKey, data) =>
   api.post(`/templates/${sourceKey}/duplicate`, data).then(r => r.data)
 
+// Link público por etiqueta de color (migración 064). Como el de Logística,
+// la lectura también pide can_edit en el backend: el token es un secreto.
+export const getAssetTagLink = (tag) => api.get(`/assets/tag-links/${tag}`).then(r => r.data)
+export const rotateAssetTagLink = (tag) => api.post(`/assets/tag-links/${tag}/rotate`).then(r => r.data)
+export const toggleAssetTagLink = (tag, enabled) => api.put(`/assets/tag-links/${tag}/toggle`, null, { params: { enabled } }).then(r => r.data)
+export const getAssetTagLinkQr = async (tag) => {
+  const resp = await api.get(`/assets/tag-links/${tag}/qr.png`, { responseType: 'blob' })
+  return URL.createObjectURL(resp.data)
+}
+
 // Public asset (no auth)
 export const getPublicAsset = (id) => api.get(`/public/asset/${id}`).then(r => r.data)
+export const getPublicAssetTag = (token) => api.get(`/public/assets/tag/${token}`).then(r => r.data)
 
 // Activity log (audit trail, superadmin only)
 export const getActivityLog = (params) => api.get('/activity', { params }).then(r => r.data)
