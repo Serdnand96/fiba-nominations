@@ -814,6 +814,25 @@ legacy `fibaamericascloud.com`).
     único campo que el PUT de un activo vacía a propósito (`tag: null` quita la
     etiqueta; los demás `None` siguen siendo "no tocar").
 
+    **Cada etiqueta se puede compartir con un link público** (migración 064,
+    `asset_tag_links`): el botón "Compartir" aparece en Inventario al filtrar
+    por una etiqueta y abre `TagSharePanel` (link, QR, desactivar, generar
+    nuevo), el mismo modelo que el link de Logística (punto 8). La página es
+    `/inventario/<token>` → `/api/public/assets/tag/<token>`, solo lectura, y
+    muestra lo que **hoy** tiene esa etiqueta: lo que se marca o desmarca
+    aparece o desaparece solo. Publica **foto, número de etiqueta, nombre y
+    categoría** (ES/EN) y nada más: ni ubicación en la bodega, ni condición,
+    ni notas, ni n.º de serie (decisión del cliente). Si hay que sumar un campo
+    es `_TAG_PUBLIC_FIELDS` en `public_assets.py`. **La foto es una copia**,
+    `inventory/shared/<nombre>-<etiqueta>.jpg` (`public_photo_url` /
+    `public_photo_source` en `assets`), nunca `photo_url`: esa URL lleva el id
+    del activo y con el id se abre `/asset/<id>`, la ficha del QR, que sí
+    muestra ubicación, serie, estado y préstamo. El link rehace la copia
+    cuando cambia la foto (subir una pone `public_photo_source` en NULL) o el
+    nombre. Los endpoints del panel
+    (`/assets/tag-links/{tag}`) piden `require_edit("assets")`, también el GET:
+    devuelve el secreto.
+
 ---
 
 ## 🗺️ Mapa del repo
@@ -1002,7 +1021,8 @@ npm run dev                 # vite
 - **Modo oscuro** vía `.dark` en `<html>`, persistido en
   `localStorage.fiba_dark`. Default actual: dark (ver
   `DESIGN_SYSTEM.md` para por qué). Las rutas públicas (`/logistica`,
-  `/checklist`, `/availability` con token y `/asset`) van siempre en claro.
+  `/checklist`, `/availability` con token, `/inventario` con token y `/asset`)
+  van siempre en claro.
 
 - **Texto visible**: sigue la sección "Redacción" de `DESIGN_SYSTEM.md`
   (tuteo neutro, glosario único, sin raya larga). Vale también para toasts,

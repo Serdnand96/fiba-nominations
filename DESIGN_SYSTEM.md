@@ -75,7 +75,8 @@ Toggle en el topbar (icono ☀/🌙). Mobile theme-color en `index.html`
 está hardcodeado a navy-900.
 
 **Las rutas públicas van siempre en claro.** `/logistica/<token>`,
-`/checklist/<token>`, `/availability/<token>` y `/asset/<id>` las abre gente
+`/checklist/<token>`, `/availability/<token>`, `/inventario/<token>` y
+`/asset/<id>` las abre gente
 de afuera (hoteles, delegaciones, oficiales) y se imprimen: `App.jsx` les
 quita la clase `dark` (`PUBLIC_PATH`) y no toca la preferencia guardada.
 

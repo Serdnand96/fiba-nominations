@@ -3,15 +3,17 @@ import io
 import logging
 import os
 import re
+import secrets
 import uuid
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Optional, get_args
 
 import qrcode
-from fastapi import APIRouter, HTTPException, Query, Request, UploadFile, File, Depends
+from fastapi import APIRouter, HTTPException, Query, Request, Response, UploadFile, File, Depends
 
 from api._lib.database import supabase
 from api._lib.auth import require_view, require_edit
-from api._lib.schemas import AssetCreate, AssetUpdate
+from api._lib.schemas import AssetCreate, AssetTag, AssetUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -191,6 +193,82 @@ def list_assets(
     return assets
 
 
+# ─── Link público por etiqueta ──────────────────────────────────────────────
+# Un link por color (migración 064), mismo modelo que el de Logística: el
+# token es el único credencial, así que también la lectura pide require_edit:
+# quien solo puede mirar el Inventario no se lleva el secreto. Lo que publica
+# el link está en public_assets.py.
+
+TAG_LINK_PATH = "inventario"
+
+
+def _check_tag(tag: str) -> str:
+    if tag not in get_args(AssetTag):
+        raise HTTPException(status_code=400, detail="Unknown tag")
+    return tag
+
+
+def _tag_link_row(tag: str) -> Optional[dict]:
+    rows = supabase.table("asset_tag_links").select("*").eq("tag", tag).execute().data
+    return rows[0] if rows else None
+
+
+def _tag_link_url(link: dict) -> str:
+    return f"{_PUBLIC_BASE}/{TAG_LINK_PATH}/{link['token']}"
+
+
+def _with_url(link: dict) -> dict:
+    return {**link, "url": _tag_link_url(link)}
+
+
+def _existing_tag_link(tag: str) -> dict:
+    link = _tag_link_row(_check_tag(tag))
+    if not link:
+        raise HTTPException(status_code=404, detail="Link not found — open the share panel first")
+    return link
+
+
+@router.get("/tag-links/{tag}", dependencies=[Depends(require_edit("assets"))])
+def get_tag_link(tag: str):
+    """Link de la etiqueta; se crea la primera vez que se lo pide."""
+    link = _tag_link_row(_check_tag(tag))
+    if not link:
+        link = supabase.table("asset_tag_links").insert({
+            "tag": tag,
+            "token": secrets.token_urlsafe(32),
+            "enabled": True,
+        }).execute().data[0]
+    return _with_url(link)
+
+
+@router.post("/tag-links/{tag}/rotate", dependencies=[Depends(require_edit("assets"))])
+def rotate_tag_link(tag: str):
+    """Cambia el token: el link que ya se compartió deja de funcionar."""
+    _existing_tag_link(tag)
+    updated = supabase.table("asset_tag_links").update({
+        "token": secrets.token_urlsafe(32),
+        "rotated_at": datetime.now(timezone.utc).isoformat(),
+    }).eq("tag", tag).execute()
+    return _with_url(updated.data[0])
+
+
+@router.put("/tag-links/{tag}/toggle", dependencies=[Depends(require_edit("assets"))])
+def toggle_tag_link(tag: str, enabled: bool = Query(...)):
+    """Apaga o prende el link sin cambiar el token."""
+    _existing_tag_link(tag)
+    updated = supabase.table("asset_tag_links").update({"enabled": enabled}).eq("tag", tag).execute()
+    return _with_url(updated.data[0])
+
+
+@router.get("/tag-links/{tag}/qr.png", dependencies=[Depends(require_edit("assets"))])
+def tag_link_qr(tag: str):
+    """QR del link, para pegarlo en una caja o imprimirlo."""
+    img = qrcode.make(_tag_link_url(_existing_tag_link(tag)))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(content=buf.getvalue(), media_type="image/png")
+
+
 # ─── GET /assets/{id} ───────────────────────────────────────────────────────
 @router.get("/{asset_id}")
 def get_asset(asset_id: str):
@@ -323,9 +401,12 @@ async def upload_asset_photo(asset_id: str, photo: UploadFile = File(...)):
 
     photo_url = _upload_to_storage(f"photos/{asset_id}.{ext}", content, photo.content_type)
 
+    # public_photo_source = NULL deja vieja la copia que sirve el link por
+    # etiqueta (public_assets.py): la URL de la foto puede no cambiar al
+    # reemplazarla, así que hay que avisar a mano que hay que recopiarla.
     result = (
         supabase.table("assets")
-        .update({"photo_url": photo_url})
+        .update({"photo_url": photo_url, "public_photo_source": None})
         .eq("id", asset_id)
         .execute()
     )

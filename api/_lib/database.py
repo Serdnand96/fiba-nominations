@@ -228,6 +228,17 @@ class _StorageBucket:
         data = resp.json()
         return data if isinstance(data, list) else []
 
+    def copy(self, from_path: str, to_path: str):
+        """Copia un objeto dentro del mismo bucket (`POST /object/copy`)."""
+        resp = _HTTP.post(
+            f"{self._url}/object/copy",
+            headers={**self._headers, "Content-Type": "application/json"},
+            json={"bucketId": self._bucket, "sourceKey": from_path, "destinationKey": to_path},
+        )
+        if resp.status_code >= 400:
+            raise Exception(f"Storage copy error {resp.status_code}: {resp.text}")
+        return resp.json()
+
     def remove(self, paths: list[str]):
         url = f"{self._url}/object/{self._bucket}"
         return _HTTP.request(

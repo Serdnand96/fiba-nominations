@@ -55,7 +55,8 @@ src/
   el orden de `allNavItems` decide la página de entrada (hoy, el Muro si el
   usuario tiene `feed`).
 - Vistas públicas sin login (fuera del shell): `/asset/:id`,
-  `/availability/:token`, `/logistica/:token`, `/checklist/:token`. Pegan a
+  `/availability/:token`, `/logistica/:token`, `/checklist/:token`,
+  `/inventario/:token` (lista de una etiqueta de color). Pegan a
   `/api/public/*` sin JWT; no les agregues llamadas a endpoints autenticados.
 - Para una página nueva: (1) `lazy(import)`, (2) `<Route>` con su guard, (3)
   entrada en `allNavItems` (`{ to, label: t('nav.x'), module }`), (4) icono en
